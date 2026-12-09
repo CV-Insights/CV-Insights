@@ -1,0 +1,185 @@
+/* Final accessibility layer: imported after the legacy visual themes. */
+:root {
+  color-scheme: dark;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #a8b5c7;
+  --text-accent: #22d3ee;
+  --text-purple: #a78bfa;
+  --status-success: #34d399;
+  --status-warning: #fbbf24;
+  --status-error: #f87171;
+  --surface-input: #111b2e;
+  --border-readable: rgba(203, 213, 225, .26);
+  --focus-ring: 0 0 0 3px rgba(34, 211, 238, .22);
+  font-size: 16px;
+}
+
+/* Shared app typography. The paper preview keeps its print-oriented scale. */
+body, button, input, select, textarea { font-family: Inter, "DM Sans", system-ui, sans-serif; }
+body, .main-area, .page-content { color: var(--text-primary); }
+.page-heading h1 { color: var(--text-primary); font-size: clamp(30px, 3vw, 36px) !important; font-weight: 700; line-height: 1.18; }
+.page-heading p { color: var(--text-secondary); font-size: 15px; line-height: 1.65; }
+.eyebrow { color: var(--text-accent); font-size: 13px !important; font-weight: 700; letter-spacing: .1em; }
+.section-title h2, .mini-heading { color: var(--text-primary); font-size: 20px !important; font-weight: 700; line-height: 1.3; }
+.section-title p, .card p, .empty-state p { color: var(--text-secondary); font-size: 15px; line-height: 1.6; }
+.card { border-color: var(--border-readable); }
+
+/* Navigation and actions */
+.nav-caption { color: var(--text-muted); font-size: 12px; }
+.nav-link { color: var(--text-secondary); font-size: 15px !important; font-weight: 500; min-height: 42px; }
+.nav-icon { color: var(--text-muted); }.nav-link:hover { color: var(--text-primary); }
+.brand-copy b, .sidebar-user b, .upgrade-card > b { font-size: 14px; }
+.brand-copy small, .sidebar-user small, .upgrade-card > span:not(.upgrade-spark) { color: var(--text-secondary); font-size: 13px; }
+.upgrade-button, .button, .text-link { font-size: 14px !important; font-weight: 600; }
+.button { min-height: 40px; padding-inline: 16px; }.button.secondary { border-color: var(--border-readable); color: var(--text-primary); }
+.breadcrumbs, .top-user { color: var(--text-secondary); font-size: 14px; }
+
+/* Form controls and uploads */
+.field-label { color: var(--text-primary); font-size: 15px !important; font-weight: 600; line-height: 1.45; }
+.field-label input, .field-label textarea, .field-label select,
+.global-search input, .template-search input, .auth-input input,
+.assistant-input input, .history-filters select, .table-footer select {
+  color: var(--text-primary) !important; font-size: 16px !important; line-height: 1.5;
+}
+input::placeholder, textarea::placeholder { color: var(--text-muted) !important; opacity: 1; }
+.field-label input, .field-label textarea, .field-label select, .auth-input,
+.global-search, .template-search, .history-filters select, .table-footer select, .assistant-input {
+  border-color: var(--border-readable); background-color: var(--surface-input);
+}
+input:focus, textarea:focus, select:focus, button:focus-visible, a:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--text-accent); }
+.dropzone > b, .quick-action > b { color: var(--text-primary); font-size: 16px; }
+.dropzone > span:not(.upload-cloud), .dropzone > small, .supported-files, .secure-note { color: var(--text-secondary); font-size: 14px; }
+
+/* Resume upload: explanatory content and recently analyzed results. */
+.why-card > p {
+  color: #e2e8f0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+.benefit-list { gap: 16px; }
+.benefit-list > span { row-gap: 3px; }
+.benefit-list b {
+  color: #f8fafc;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.benefit-list small {
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.benefit-list i {
+  background: #064e3b;
+  border: 1px solid #168c63;
+  color: #6ee7b7;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, .10);
+}
+.upload-recent .recent-analysis-card {
+  width: 100%;
+  min-height: 72px;
+  margin: 0 0 10px;
+  padding: 14px 16px;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  background: #111827;
+  color: #f8fafc;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  text-align: left;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.upload-recent .recent-analysis-card:first-child { border-top: 1px solid #334155; }
+.upload-recent .recent-analysis-card .activity-name b { color: #f8fafc; font-size: 16px; }
+.upload-recent .recent-analysis-card .activity-name span { color: #cbd5e1; font-size: 14px; }
+.upload-recent .recent-analysis-card .score-pill { background: #163a31; color: #34d399; font-size: 13px; }
+.upload-recent .recent-analysis-card:hover { border-color: #64748b; background: #162033; transform: translateY(-1px); box-shadow: 0 8px 22px rgba(2, 6, 23, .28); }
+.upload-recent .recent-analysis-card:active { background: #17243a; transform: none; }
+.upload-recent .recent-analysis-card:focus { outline: none; }
+.upload-recent .recent-analysis-card:focus-visible { border-color: #22d3ee; box-shadow: 0 0 0 3px rgba(34, 211, 238, .24); }
+
+/* Dashboard, analysis, ATS, and matching */
+.stat-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  text-align: center;
+}
+.stat-card .stat-icon { margin: 0; }
+.stat-card > strong { color: var(--text-primary); font-size: 28px; }.stat-label { position: static; color: var(--text-secondary); font-size: 14px; }
+.stat-card .stat-change { position: static; margin: 0; }
+.stat-change, .score-pill, .status-label, .completion { font-size: 13px; }
+.activity-name b, .dashboard-step b, .quick-action > b { font-size: 15px; }.activity-name span, .dashboard-step small { color: var(--text-secondary); font-size: 13px; }
+.dashboard-score-copy h2, .banner-copy h2 { color: var(--text-primary); font-size: 23px; }.dashboard-score-copy p, .banner-copy p { color: var(--text-secondary); font-size: 15px; }
+.score-line > div:first-child, .score-line b, .ats-keyword-meter, .keyword-tag, .priority-keyword-row { font-size: 14px; color: var(--text-secondary); }
+.ats-check-row b, .ats-recommendation b, .match-score-wrap b { color: var(--text-primary); font-size: 16px; }.ats-check-row small, .ats-recommendation p, .match-score-wrap p { color: var(--text-secondary); font-size: 14px; }
+.keyword-tag, .match-live, .impact-badge, .status-chip { font-size: 13px !important; font-weight: 700; }
+
+/* Builder, templates, and improvement editor */
+.builder-tabs button, .profile-tabs button, .filter-tabs.compact button { color: var(--text-secondary); font-size: 14px; padding: 10px 14px; }
+.builder-tabs button.active, .profile-tabs button.active, .filter-tabs.compact button.selected { color: var(--text-primary); }
+.template-info b { color: var(--text-primary); font-size: 17px; }.template-info small { color: var(--text-secondary); font-size: 14px; }
+.template-select { width: auto; min-width: 88px; height: 34px; border-color: var(--border-readable); color: var(--text-primary); font-size: 13px; }
+.improvement-explanation, .improvement-explanation ul, .builder-example-link { color: var(--text-secondary); font-size: 15px; line-height: 1.65; }
+.improvement-explanation strong, .original-status, .rewrite-status { font-size: 14px; }
+
+/* Interview, suggestions, history, assistant, profile */
+.question-top, .question-number, .practice-tag, .question-tags span { font-size: 13px; }.question-card h2 { color: var(--text-primary); font-size: 24px; line-height: 1.4; }
+.ai-feedback b, .interview-hint b, .progress-metrics span, .progress-metrics b { font-size: 14px; }.ai-feedback p, .interview-hint p { color: var(--text-secondary); font-size: 14px; }
+.suggestion-heading h2, .job-title-row h2 { color: var(--text-primary); font-size: 19px; }.suggestion-content p, .suggestion-meta, .job-details { color: var(--text-secondary); font-size: 14px; }
+.history-table th { color: var(--text-secondary) !important; font-size: 13px !important; }.history-table td { color: var(--text-secondary) !important; font-size: 14px !important; }.history-table td:first-child b { color: var(--text-primary) !important; }
+.history-score-list > div > span, .history-score-list > div > b, .table-footer { font-size: 14px; color: var(--text-secondary); }
+.assistant-chat-header b, .assistant-tool b, .profile-avatar-row b, .setting-row b, .security-row b { color: var(--text-primary); font-size: 16px; }
+.assistant-chat-header small, .assistant-tool small, .assistant-disclaimer, .profile-avatar-row span, .setting-row span, .security-row span { color: var(--text-secondary); font-size: 14px; }
+.chat-message p { font-size: 15px; line-height: 1.55; }
+
+/* Mock interview: restore contrast lost to the legacy light-page selectors. */
+.mock-video-card, .mock-feedback-column .card { border-color: #334155; }
+.mock-video-toolbar { color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+.mock-video-toolbar span:first-child, .mock-question > span { color: #38bdf8; font-size: 13px; font-weight: 700; }
+.interviewer-name { color: #f8fafc; font-size: 15px; }.interviewer-name small { color: #cbd5e1; font-size: 13px; }
+.mock-question { gap: 10px; margin: 20px 0; }
+.mock-question > b { color: #f8fafc; font-size: 21px; font-weight: 700; line-height: 1.45; }
+.mock-question p { color: #e2e8f0; font-size: 16px; font-weight: 500; line-height: 1.65; }
+.mock-video-card .field-label { color: #f8fafc; font-size: 16px !important; }
+.mock-video-card textarea { min-height: 170px; color: #f8fafc; }
+.mock-video-card textarea::placeholder { color: #cbd5e1 !important; font-size: 16px; }
+.mock-score-ring .progress-ring strong { color: #f8fafc; font-size: 29px; }.mock-score-ring .progress-ring span { color: #67e8f9; font-size: 12px; font-weight: 700; }
+.mock-feedback-list { border-top-color: #475569; gap: 12px; }
+.mock-feedback-list > b { color: #f8fafc; font-size: 16px; }
+.mock-feedback-list > p { color: #e2e8f0; font-size: 16px; font-weight: 500; line-height: 1.65; }
+.mock-feedback-list > span { color: #86efac; font-size: 14px; font-weight: 500; line-height: 1.5; }
+.mock-tip-card { border-color: #334155; background: #111827; }
+.mock-tip-card > b { color: #67e8f9; font-size: 15px; }.mock-tip-card p { color: #e2e8f0; font-size: 16px; font-weight: 500; line-height: 1.65; }
+
+/* Public and authentication pages use the same readable type scale. */
+.auth-promo-badge, .auth-secure-label, .auth-footer, .splash-loading { font-size: 13px; }
+.auth-feature-list small, .auth-quote p, .auth-options, .auth-options button,
+.auth-switch, .auth-switch button, .auth-card > p { color: var(--text-secondary); font-size: 14px !important; }
+.auth-feature-list b { color: var(--text-primary); font-size: 16px; }
+.auth-input { min-height: 46px; border-color: var(--border-readable) !important; }
+.landing-brand small, .hero-pill-badge { font-size: 13px; }
+.proof-text, .feature-strip-card p, .metric-info span { color: var(--text-secondary); font-size: 14px; }
+.feature-strip-card h4 { font-size: 16px; }.metric-info strong { font-size: 26px; }
+.landing-footer { color: var(--text-secondary); }
+
+/* Keep miniature resume previews intentionally compact and print-styled. */
+.resume-paper, .resume-paper * { font-family: "Times New Roman", serif; }
+
+@media (max-width: 800px) {
+  .nav-link { font-size: 0 !important; }
+  .page-heading h1 { font-size: 30px !important; }
+  .section-title h2, .mini-heading { font-size: 19px !important; }
+}
+
+@media (max-width: 580px) {
+  .page-heading h1 { font-size: 28px !important; }
+  .page-heading p, .section-title p, .card p { font-size: 14px; }
+  .button { width: auto; min-height: 40px; }
+  .history-table th { font-size: 12px !important; }.history-table td { font-size: 13px !important; }
+}

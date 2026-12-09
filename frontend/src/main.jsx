@@ -8,6 +8,7 @@ import './styles/neone-theme.css';
 import './styles/landing-redesign.css';
 import './styles/auth-redesign.css';
 import './styles/cosmic-pages.css';
+import './styles/readability.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

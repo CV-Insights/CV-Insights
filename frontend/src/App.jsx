@@ -505,7 +505,7 @@ function Upload({ navigate, notify, onAnalysis, resumes, onOpen }) {
       <Card className="why-card"><span className="why-icon">✧</span><h2>Why analyze your resume?</h2><p>Make sure your experience gets noticed by both recruiters and applicant tracking systems.</p><div className="benefit-list"><span><i>✓</i><b>Get your ATS score</b><small>See how your resume ranks</small></span><span><i>✓</i><b>Find missing keywords</b><small>Match skills to your next role</small></span><span><i>✓</i><b>Receive AI suggestions</b><small>Improve impact and clarity</small></span><span><i>✓</i><b>Track your progress</b><small>Keep every version organized</small></span></div></Card>
     </div>
     <div className="upload-footnote">🔒 Your resume is encrypted and private. We never share your data.</div>
-    <div className="upload-recent"><div className="section-title"><div><h2>Recently analyzed</h2><p>Open a previous result whenever you need it.</p></div><button className="text-link" onClick={() => navigate("/history")}>View history</button></div>{resumes?.length ? resumes.slice(0, 5).map((item) => <button className="activity-row" key={item.id} onClick={() => onOpen(item)}><span className="file-icon pdf">PDF</span><span className="activity-name"><b>{item.originalName}</b><span>{new Date(item.createdAt).toLocaleString()}</span></span><span className="score-pill">{item.analysis?.score || 0}%</span></button>) : <p>No resumes saved yet.</p>}</div>
+    <div className="upload-recent"><div className="section-title"><div><h2>Recently analyzed</h2><p>Open a previous result whenever you need it.</p></div><button className="text-link" onClick={() => navigate("/history")}>View history</button></div>{resumes?.length ? resumes.slice(0, 5).map((item) => <button className="activity-row recent-analysis-card" key={item.id} onClick={() => onOpen(item)}><span className="file-icon pdf">PDF</span><span className="activity-name"><b>{item.originalName}</b><span>{new Date(item.createdAt).toLocaleString()}</span></span><span className="score-pill">{item.analysis?.score || 0}%</span></button>) : <p>No resumes saved yet.</p>}</div>
   </>;
 }
 
@@ -1061,7 +1061,7 @@ function LandingPage({ navigate }) {
           <span className="landing-brand-mark" style={{ width: '28px', height: '28px', fontSize: '11px' }}>CV</span>
           <span style={{ fontSize: '14px' }}><b>CV-Insights</b></span>
         </a>
-        <span style={{ fontSize: '12px', color: '#64748b' }}>© 2026 CV-Insights. Powered by Advanced AI.</span>
+        <span style={{ fontSize: '14px', color: '#cbd5e1' }}>© 2026 CV-Insights. Powered by Advanced AI.</span>
         <button className="landing-signin" onClick={() => navigate('/login')}>Get Started Free →</button>
       </footer>
     </div>
