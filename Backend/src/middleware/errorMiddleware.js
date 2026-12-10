@@ -63,6 +63,10 @@ function errorHandler(error, req, res, next) {
     });
   }
 
+  if (Number.isInteger(error.status) && error.status >= 400 && error.status < 600) {
+    return res.status(error.status).json({ error: error.message });
+  }
+
   console.error("API error:", error);
   return res.status(500).json({
     error: "An unexpected server error occurred.",

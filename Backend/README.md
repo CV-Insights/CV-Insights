@@ -86,11 +86,15 @@ stores its metadata, extracted text, job description, and analysis. Only PDFs
 with selectable text can be analyzed; scanned PDFs need OCR, which is not
 included.
 
-The analyzer normalizes common skill aliases, prioritizes explicitly required
-terms, and compares those terms with the extracted resume text. Required terms
-count for 4 points, recognized skills for 2 points, and other repeated terms
-for 1 point. The resulting score is a transparent text-based estimate, not an
-AI assessment or a guarantee of ATS results.
+The analyzer normalizes common skill aliases and scores weighted job-term
+coverage (required terms count for 4 points, recognized skills for 2, and other
+repeated terms for 1). Its overall estimate also checks explicitly requested
+years of experience and degree level when the job description states them, plus
+basic resume structure signals in the extracted text. Unspecified experience
+and education factors are excluded and the remaining weights are normalized.
+The breakdown is returned with each analysis. This deterministic text-based
+rubric is not a universal ATS formula, does not verify claims, and cannot
+guarantee how a particular ATS or employer will rank a resume.
 
 The local upload directory is ignored by Git. Production hosting needs a
 persistent disk or object storage because an ephemeral server disk can be
@@ -98,3 +102,18 @@ cleared during redeployment.
 
 The frontend's demo dashboard is preview-only. Sign up or sign in before
 uploading a resume.
+
+## AI interview feedback
+
+Interview Prep and Mock Interview generate role-specific questions with the
+authenticated `POST /api/interview/questions` route and send answers to
+`POST /api/interview/feedback`. Configure one provider in `Backend/.env`:
+
+- Gemini: set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (optional
+  `GEMINI_MODEL`, defaults to `gemini-2.5-flash`).
+- Grok: set `AI_PROVIDER=grok` and `XAI_API_KEY` (optional `XAI_MODEL`, defaults
+  to `grok-3-mini`).
+
+Keep provider keys in the backend environment only. The route requires a signed-in
+user and limits question and answer lengths. Restart the backend after changing
+provider settings.

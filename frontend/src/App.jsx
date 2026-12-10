@@ -8,7 +8,7 @@ const pages = [
   { id: 'job-match', label: 'Job Match', icon: '⌕', path: '/app/job-match' },
   { id: 'builder', label: 'Resume Builder', icon: '▧', path: '/app/builder' },
   { id: 'templates', label: 'Templates', icon: '▣', path: '/app/templates' },
-  { id: 'interview', label: 'Interview Prep', icon: '◉', path: '/app/interview' },
+  { id: 'interview', label: 'Interview Prep & Guides', icon: '◉', path: '/app/interview' },
   { id: 'history', label: 'History', icon: '◷', path: '/app/history' },
   { id: 'suggestions', label: 'AI Suggestions', icon: '✣', path: '/app/suggestions' },
   { id: 'ats-check', label: 'ATS Compatibility', icon: '✓', path: '/app/ats-check' },
@@ -179,6 +179,7 @@ function App() {
   };
   const logout = () => {
     clearAuthToken();
+    ['cv-insights-profile-details', 'cv-insights-career-profile', 'cv-insights-setting-Email notifications', 'cv-insights-setting-Weekly career digest', 'cv-insights-setting-Product updates', 'cv-insights-setting-Keep resume history'].forEach((key) => window.localStorage.removeItem(key));
     setCurrentUser(null);
     setResumes([]);
     setAnalysisResult(null);
@@ -276,12 +277,12 @@ function App() {
           {page === 'suggestions' && <Suggestions navigate={navigate} />}
           {page === 'templates' && <Templates notify={setNotice} navigate={navigate} />}
           {page === 'builder' && <ResumeBuilderPage notify={setNotice} user={currentUser} />}
-          {page === 'interview' && <Interview notify={setNotice} />}
+          {page === 'interview' && <InterviewPrep navigate={navigate} notify={setNotice} />}
           {page === 'history' && <History navigate={navigate} resumes={resumes} onOpen={(item) => { setAnalysisResult(item); navigate('/analysis'); }} onDownload={downloadResume} onDelete={deleteResume} />}
           {page === 'mock-interview' && <MockInterview notify={setNotice} />}
           {page === 'assistant' && <CareerAssistant navigate={navigate} notify={setNotice} user={currentUser} />}
           {page === 'profile' && <Profile notify={setNotice} user={currentUser} />}
-          {page === 'settings' && <Settings notify={setNotice} user={currentUser} />}
+          {page === 'settings' && <Settings notify={setNotice} user={currentUser} onAccountDeleted={logout} />}
           {page === 'profile-setup' && <ProfileSetup navigate={navigate} notify={setNotice} />}
         </div>
       </main>
@@ -291,7 +292,7 @@ function App() {
 }
 
 function pageTitle(page) {
-  const titles = { dashboard: 'Dashboard', upload: 'Resume Analysis', analysis: 'Analysis Results', 'ats-check': 'ATS Compatibility', 'job-match': 'Job Match', suggestions: 'AI Suggestions', templates: 'Resume Templates', builder: 'Resume Builder', interview: 'Interview Prep', history: 'History & Analytics', 'mock-interview': 'Mock Interview', assistant: 'AI Career Assistant', profile: 'Profile & Settings', settings: 'Settings', 'profile-setup': 'Profile Setup' };
+  const titles = { dashboard: 'Dashboard', upload: 'Resume Analysis', analysis: 'Analysis Results', 'ats-check': 'ATS Compatibility', 'job-match': 'Job Match', suggestions: 'AI Suggestions', templates: 'Resume Templates', builder: 'Resume Builder', interview: 'Interview Prep & Guides', history: 'History & Analytics', 'mock-interview': 'Mock Interview', assistant: 'AI Career Assistant', profile: 'Profile & Settings', settings: 'Settings', 'profile-setup': 'Profile Setup' };
   return titles[page] || 'Dashboard';
 }
 
@@ -307,6 +308,98 @@ function Card({ children, className = '' }) {
 function ProgressRing({ score, label = 'ATS Score', size = 'large' }) {
   return <div className={`progress-ring ${size}`} style={{ '--score': `${score}%` }}><div><strong>{score}%</strong><span>{label}</span></div></div>;
 }
+function VoiceAnswerTools({ text, onTranscript, notify, disabled = false }) {
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recognitionRef = useRef(null);
+  const recognitionAvailable = typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const speechAvailable = typeof window !== 'undefined' && Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
+
+  useEffect(() => () => {
+    recognitionRef.current?.abort();
+    window.speechSynthesis?.cancel();
+  }, []);
+  useEffect(() => {
+    window.speechSynthesis?.cancel();
+    setSpeaking(false);
+  }, [text]);
+
+  const startListening = async () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      notify('Speech input is not supported in this browser. You can type your answer instead.');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    if ('processLocally' in recognition && typeof SpeechRecognition.available === 'function') {
+      try {
+        const localStatus = await SpeechRecognition.available({ langs: ['en-US'], processLocally: true, quality: 'dictation' });
+        if (localStatus === 'available') recognition.processLocally = true;
+      } catch {
+        // Older browser implementations can still use their default recognition service.
+      }
+    }
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results).slice(event.resultIndex)
+        .map((result) => result[0]?.transcript || '').join(' ').trim();
+      if (transcript) onTranscript(transcript);
+    };
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        notify('Microphone or speech recognition is unavailable. Check browser permission, then try typing.');
+      } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+        notify(`Speech input failed (${event.error}). You can type your answer instead.`);
+      }
+    };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setListening(true);
+    } catch {
+      setListening(false);
+      notify('Could not start speech input. Please try again or type your answer.');
+    }
+  };
+
+  const toggleSpeaking = () => {
+    if (!speechAvailable) {
+      notify('Text-to-speech is not available in this browser.');
+      return;
+    }
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const utterance = new window.SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.95;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    setSpeaking(true);
+  };
+
+  return <div className="voice-answer-tools">
+    <Button variant="secondary" disabled={disabled || !recognitionAvailable || listening} onClick={startListening}>{listening ? 'Listening...' : 'Answer by voice'}</Button>
+    {listening && <Button variant="secondary" onClick={() => recognitionRef.current?.stop()}>Stop listening</Button>}
+    <Button variant="secondary" disabled={disabled || !speechAvailable || !text} onClick={toggleSpeaking}>{speaking ? 'Stop reading' : 'Read question aloud'}</Button>
+    <small>Voice input uses your browser speech service; on-device recognition is used when available.</small>
+  </div>;
+}
+
+function InterviewSettings({ difficulty, setDifficulty, round, setRound }) {
+  return <div className="interview-settings" aria-label="Interview question settings">
+    <label className="field-label">Difficulty<select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+    <label className="field-label">Interview round<select value={round} onChange={(event) => setRound(event.target.value)}><option value="mixed">Mixed round</option><option value="technical">Technical</option><option value="hr">HR / Behavioral</option><option value="system-design">System design</option><option value="managerial">Managerial</option></select></label>
+  </div>;
+}
+
 function StatCard({ icon, label, value, change, color }) {
   return <div className="stat-card"><span className={`stat-icon ${color}`}>{icon}</span><div className="stat-label">{label}</div><strong>{value}</strong><div className={`stat-change ${change.startsWith('-') ? 'down' : ''}`}>{change}</div></div>;
 }
@@ -664,29 +757,109 @@ function Templates({ notify, navigate }) {
 }
 function Interview({ notify }) {
   const [question, setQuestion] = useState(0);
+  const [difficulty, setDifficulty] = useState('medium');
+  const [round, setRound] = useState('technical');
+  const [questions, setQuestions] = useState([]);
+  const [questionLoading, setQuestionLoading] = useState(true);
   const [answer, setAnswer] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState({ strengths: [], improvements: [] });
   const [attempted, setAttempted] = useState(0);
-  const questions = ['Explain the difference between SQL and NoSQL databases.','Tell me about a time you solved a difficult technical problem.','How do you make sure your code is maintainable?'];
-  const submitAnswer = () => {
+  const [loading, setLoading] = useState(false);
+  const loadQuestions = async () => {
+    setQuestionLoading(true);
+    setQuestions([]);
+    setQuestion(0);
+    setAnswer('');
+    setFeedback(null);
+    setAttempted(0);
+    try {
+      const result = await apiRequest('/interview/questions', { method: 'POST', body: JSON.stringify({ role: 'Software Engineer', difficulty, round }) });
+      setQuestions(Array.isArray(result.questions) ? result.questions : []);
+      setQuestion(0);
+      setAnswer('');
+      setFeedback(null);
+      setAttempted(0);
+    } catch (error) {
+      setQuestions([]);
+      notify(error.message || 'Could not generate interview questions. Please try again.');
+    } finally { setQuestionLoading(false); }
+  };
+  const questionsRequested = useRef(false);
+  useEffect(() => {
+    if (!questionsRequested.current) {
+      questionsRequested.current = true;
+      loadQuestions();
+    }
+  }, []);
+  const submitAnswer = async () => {
+    if (question >= questions.length || !questions.length) { notify('This session is complete. Start a new question set to continue.'); return; }
     if (!answer.trim()) {
       notify('Write an answer before submitting.');
       return;
     }
-    setFeedback(practiceFeedback(answer));
-    setAttempted((current) => current + 1);
-    setAnswer('');
-    setQuestion((current) => (current + 1) % questions.length);
+    setLoading(true);
+    try {
+      const result = await apiRequest('/interview/feedback', { method: 'POST', body: JSON.stringify({ question: questions[question], answer, role: 'Software Engineer' }) });
+      setFeedback({ ...result, strengths: Array.isArray(result.strengths) ? result.strengths : [], improvements: Array.isArray(result.improvements) ? result.improvements : [] });
+      setAttempted((current) => current + 1);
+      setAnswer('');
+      setQuestion((current) => Math.min(current + 1, questions.length));
+    } catch (error) {
+      notify(error.message || 'Could not get AI feedback. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
   const startNewSession = () => {
-    setQuestion(0);
-    setAnswer('');
-    setFeedback('');
-    setAttempted(0);
+    loadQuestions();
   };
   return <>
-    <PageHeading eyebrow="CAREER COACH" title="Interview preparation" subtitle="Practice sample questions and get simple, rule-based feedback on your answers." action={<Button onClick={startNewSession}>＋ New practice session</Button>} />
-    <div className="interview-layout"><Card className="question-card"><div className="question-top"><span className="practice-tag">✦ TECHNICAL INTERVIEW</span><span>Question {question + 1} of {questions.length}</span></div><div className="question-progress"><i style={{width:`${(attempted / questions.length) * 100}%`}}/></div><span className="question-number">QUESTION {question+1}</span><h2>{questions[question]}</h2><div className="question-tags"><span>Software Engineer</span><span className="medium-tag">Practice</span></div><label className="field-label">Your answer<textarea rows="9" placeholder="Type your answer here..." value={answer} onChange={(event)=>setAnswer(event.target.value)} /></label><div className="answer-actions"><Button variant="secondary" onClick={()=>{setAnswer('');setFeedback('');setQuestion((current)=>(current+1)%questions.length);}}>Skip question</Button><Button onClick={submitAnswer}>Submit answer →</Button></div><div className="ai-feedback"><span>✦</span><div><b>Practice feedback · not AI-generated</b><p>{feedback || 'Submit an answer to receive basic feedback on its detail and use of examples.'}</p></div></div></Card><Card className="interview-progress"><div className="section-title"><div><h2>Your progress</h2><p>Current practice session</p></div></div><div className="interview-ring"><ProgressRing score={Math.round((attempted / questions.length) * 100)} label="Complete" /></div><div className="progress-metrics"><span>Questions attempted<b>{attempted} / {questions.length}</b></span><span>Feedback type<b>Basic</b></span><span>Questions left<b>{questions.length - attempted}</b></span></div><div className="interview-hint"><b>✦ Practice tip</b><p>Use the STAR method: Situation, Task, Action, and Result.</p></div></Card></div>
+    <PageHeading eyebrow="CAREER COACH" title="Interview preparation" subtitle="Get role-specific questions and AI feedback." action={<Button disabled={questionLoading} onClick={startNewSession}>＋ New practice session</Button>} />
+    <InterviewSettings difficulty={difficulty} setDifficulty={setDifficulty} round={round} setRound={setRound} />
+    <div className="interview-layout"><Card className="question-card"><div className="question-top"><span className="practice-tag">✦ TECHNICAL INTERVIEW</span><span>{question >= questions.length && questions.length ? 'Session complete' : `Question ${questions.length ? question + 1 : 0} of ${questions.length}`}</span></div><div className="question-progress"><i style={{width:`${(attempted / Math.max(questions.length, 1)) * 100}%`}}/></div><span className="question-number">{question >= questions.length && questions.length ? 'SESSION COMPLETE' : `QUESTION ${question+1}`}</span><h2>{questions[question] || (questionLoading ? 'Generating your AI interview question...' : question >= questions.length && questions.length ? 'You completed all 10 questions. Start a new set to practice again.' : 'Start a new session to generate questions.')}</h2><div className="question-tags"><span>Software Engineer</span><span className="medium-tag">Practice</span></div><label className="field-label">Your answer<textarea rows="9" disabled={questionLoading || question >= questions.length} placeholder="Type your answer here..." value={answer} onChange={(event)=>setAnswer(event.target.value)} /></label><VoiceAnswerTools text={questions[question] || "Interview question"} onTranscript={(transcript) => setAnswer((current) => current.trim() ? `${current.trim()} ${transcript}` : transcript)} notify={notify} disabled={questionLoading || question >= questions.length} /><div className="answer-actions"><Button variant="secondary" disabled={questionLoading || loading || !questions.length || question >= questions.length} onClick={()=>{setAnswer('');setFeedback(null);setQuestion((current)=>Math.min(current+1,questions.length));}}>Skip question</Button><Button disabled={loading || questionLoading || !questions.length || question >= questions.length} onClick={submitAnswer}>{loading ? 'Getting AI feedback...' : 'Get AI feedback'}</Button></div><div className="ai-feedback"><span>*</span><div><b>{feedback ? `${feedback.provider} feedback: ${feedback.score}/100` : "AI interview feedback"}</b><p>{feedback?.feedback || "Submit an answer to get coaching."}</p>{feedback && <p><b>Strengths:</b> {feedback.strengths.join(", ")}<br/><b>Next steps:</b> {feedback.improvements.join(", ")}</p>}</div></div></Card><Card className="interview-progress"><div className="section-title"><div><h2>Your progress</h2><p>Current practice session</p></div></div><div className="interview-ring"><ProgressRing score={Math.round((question / Math.max(questions.length, 1)) * 100)} label="Complete" /></div><div className="progress-metrics"><span>Questions attempted<b>{attempted} / {questions.length}</b></span><span>Feedback type<b>AI-powered</b></span><span>Questions left<b>{Math.max(questions.length - question, 0)}</b></span></div><div className="interview-hint"><b>✦ Practice tip</b><p>Use the STAR method: Situation, Task, Action, and Result.</p></div></Card></div>
+  </>;
+}
+
+function InterviewPrep({ navigate, notify }) {
+  const [role, setRole] = useState('Software Engineer');
+  const [round, setRound] = useState('technical');
+  const [completed, setCompleted] = useState([]);
+  const roundContent = {
+    technical: {
+      label: 'Technical round',
+      focus: 'Problem solving, system design, coding fundamentals, and role-specific skills.',
+      questions: ['Explain a difficult technical decision you made.', 'How would you debug a slow production feature?', 'Describe a system you would design for this role.'],
+      tips: ['Review core concepts for the target role.', 'Practice explaining trade-offs out loud.', 'Prepare two projects with measurable results.'],
+    },
+    hr: {
+      label: 'HR / behavioural round',
+      focus: 'Communication, teamwork, motivation, ownership, and workplace situations.',
+      questions: ['Tell me about yourself.', 'Describe a conflict you resolved.', 'Why do you want this role?'],
+      tips: ['Use the STAR structure for examples.', 'Keep answers focused and positive.', 'Connect your motivation to the company and role.'],
+    },
+    managerial: {
+      label: 'Managerial round',
+      focus: 'Leadership, prioritization, stakeholder management, and decision-making.',
+      questions: ['How do you prioritize competing deadlines?', 'Tell me about a time you influenced a stakeholder.', 'How do you support a teammate who is struggling?'],
+      tips: ['Bring examples of ownership and outcomes.', 'Explain how you make decisions with incomplete information.', 'Prepare questions about team goals and success measures.'],
+    },
+  };
+  const content = roundContent[round];
+  const frameworks = {
+    STAR: { meaning: 'Best for behavioural stories', steps: [['S', 'Situation', 'Set the context briefly.'], ['T', 'Task', 'Explain your responsibility.'], ['A', 'Action', 'Describe what you did.'], ['R', 'Result', 'Share the measurable outcome.']] },
+    CAR: { meaning: 'Best for concise achievement answers', steps: [['C', 'Challenge', 'What problem did you face?'], ['A', 'Action', 'What specific action did you take?'], ['R', 'Result', 'What changed because of your work?']] },
+    PREP: { meaning: 'Best for opinion and technical concept questions', steps: [['P', 'Point', 'State your answer clearly.'], ['R', 'Reason', 'Explain why you think so.'], ['E', 'Example', 'Give a relevant example.'], ['P', 'Point', 'Close by connecting to the role.']] },
+    SOAR: { meaning: 'Best for leadership and impact stories', steps: [['S', 'Situation', 'Describe the starting context.'], ['O', 'Obstacle', 'Explain the challenge or constraint.'], ['A', 'Action', 'Show how you led or responded.'], ['R', 'Result', 'Quantify the impact where possible.']] },
+    FIVE_W: { meaning: 'Best for explaining projects clearly', steps: [['W1', 'What', 'What did you build or deliver?'], ['W2', 'Why', 'Why was it needed?'], ['W3', 'Work', 'How did you approach it?'], ['W4', 'Win', 'What was the outcome?']] },
+  };
+  const [framework, setFramework] = useState('STAR');
+  const selectedFramework = frameworks[framework];
+  const toggleChecklist = (index) => setCompleted((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index]);
+  return <>
+    <PageHeading eyebrow="LEARN BEFORE YOU PRACTICE" title="Interview preparation" subtitle="Build your plan, study common questions, and prepare strong examples before starting a Mock Interview." action={<Button variant="secondary" onClick={() => navigate('/mock-interview')}>Start mock interview →</Button>} />
+    <Card className="prep-controls"><div><b>Choose your target</b><span>Personalize your preparation plan.</span></div><label className="field-label">Target role<input value={role} onChange={(event) => setRole(event.target.value)} placeholder="e.g. Product Designer" /></label><label className="field-label">Interview round<select value={round} onChange={(event) => { setRound(event.target.value); setCompleted([]); }}><option value="technical">Technical</option><option value="hr">HR / Behavioural</option><option value="managerial">Managerial</option></select></label></Card>
+    <div className="prep-grid"><Card><div className="section-title"><div><h2>{content.label}</h2><p>{content.focus}</p></div><span className="prep-round-badge">Study guide</span></div><div className="prep-checklist"><b>Preparation checklist</b>{content.tips.map((tip, index) => <label key={tip}><input type="checkbox" checked={completed.includes(index)} onChange={() => toggleChecklist(index)} /><span>{tip}</span></label>)}</div><div className="prep-progress"><i style={{ width: `${(completed.length / content.tips.length) * 100}%` }} /></div><small>{completed.length} of {content.tips.length} preparation steps complete</small></Card><Card><div className="section-title"><div><h2>Questions to prepare</h2><p>Draft short examples before you enter the simulation.</p></div></div><div className="prep-question-list">{content.questions.map((item, index) => <div key={item}><span>{index + 1}</span><div><b>{item}</b><small>Prepare a 60–90 second answer for {role || 'your target role'}.</small></div></div>)}</div></Card></div>
+    <div className="prep-grid"><Card><div className="section-title"><div><h2>Answer frameworks</h2><p>{selectedFramework.meaning}</p></div></div><div className="prep-framework-tabs" role="tablist">{Object.keys(frameworks).map((key) => <button key={key} type="button" className={framework === key ? 'selected' : ''} onClick={() => setFramework(key)}>{key === 'FIVE_W' ? '5W' : key}</button>)}</div><div className="prep-framework">{selectedFramework.steps.map(([letter, title, detail]) => <span key={title}><b>{letter}</b><strong>{title}</strong><small>{detail}</small></span>)}</div></Card><Card className="prep-next-step"><span>✦</span><div><b>Ready to practice?</b><p>When you finish preparing, switch to Mock Interview for a timed 10-question AI session with scoring and feedback.</p><Button onClick={() => navigate('/mock-interview')}>Launch Mock Interview</Button></div></Card></div>
   </>;
 }
 
@@ -744,43 +917,111 @@ function AnalyticsChart({ resumes = [] }) {
   </div>;
 }
 
+function AssistantMessage({ text }) {
+  const lines = String(text || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const blocks = [];
+  let list = [];
+  let listType = null;
+  const flushList = () => { if (list.length) blocks.push({ type: listType, items: list }); list = []; listType = null; };
+  lines.forEach((line) => {
+    const match = line.match(/^[-*]\s+(.+)|^\d+[.)]\s+(.+)/);
+    const heading = line.match(/^#{1,3}\s+(.+)/);
+    if (match) {
+      const type = match[1] ? 'ul' : 'ol';
+      if (listType && listType !== type) flushList();
+      listType = type;
+      list.push(match[1] || match[2]);
+    } else { flushList(); blocks.push({ type: heading ? 'heading' : 'paragraph', text: heading ? heading[1] : line }); }
+  });
+  flushList();
+  const inline = (value) => value.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith('**') && part.endsWith('**') ? <strong key={index}>{part.slice(2, -2)}</strong> : <React.Fragment key={index}>{part}</React.Fragment>);
+  return <div className="assistant-rich-message">{blocks.map((block, index) => block.type === 'heading' ? <h3 key={index}>{inline(block.text)}</h3> : block.type === 'ul' || block.type === 'ol' ? React.createElement(block.type, { key: index }, block.items.map((item, itemIndex) => <li key={itemIndex}>{inline(item)}</li>)) : <p key={index}>{inline(block.text)}</p>)}</div>;
+}
+
 function CareerAssistant({ navigate, notify, user }) {
   const [messages, setMessages] = useState([{ from: 'assistant', text: 'Hi! I’m your AI career assistant. I can help improve your resume, find your next role, prepare for interviews, and plan your career. What would you like help with?' }]);
   const [draft, setDraft] = useState('');
-  const sendMessage = (text = draft) => {
+  const [sending, setSending] = useState(false);
+  const sendMessage = async (text = draft) => {
     const question = text.trim();
-    if (!question) return;
+    if (!question || sending) return;
+    setMessages((current) => [...current, { from: 'user', text: question }]);
+    setDraft('');
+    setSending(true);
+    try {
+      const result = await apiRequest('/interview/assistant', { method: 'POST', body: JSON.stringify({ message: question, role: 'the user target role' }) });
+      setMessages((current) => [...current, { from: 'assistant', text: result.message }]);
+    } catch (error) {
+      notify(error.message || 'Could not get an AI assistant response. Please try again.');
+      setMessages((current) => [...current, { from: 'assistant', text: 'I could not reach the AI service. Please try again in a moment.' }]);
+    } finally {
+      setSending(false);
+    }
+    return;
     setMessages((current) => [...current, { from: 'user', text: question }, { from: 'assistant', text: 'A great next step is to tailor your resume to the role, lead with measurable results, and highlight the skills that match the job description. I can help you take it further—would you like to review your resume, find matching jobs, or practice interview questions?' }]);
     setDraft('');
   };
   return <>
     <PageHeading eyebrow="YOUR PERSONAL CAREER COACH" title="AI career assistant" subtitle="Ask anything about your job search, resume, interviews, or next career move." />
-    <div className="assistant-layout"><Card className="assistant-chat"><div className="assistant-chat-header"><span className="assistant-avatar">✦</span><span><b>Your career copilot</b><small><i /> Ready to help</small></span><button className="text-link" onClick={() => setMessages([{ from: 'assistant', text: 'Fresh start! What would you like help with today?' }])}>New conversation</button></div><div className="assistant-messages" aria-live="polite">{messages.map((message, index) => <div className={`chat-message ${message.from === 'user' ? 'chat-user' : 'chat-assistant'}`} key={`${message.from}-${index}`}><span className="chat-avatar">{message.from === 'user' ? userInitials(user?.name) : '✦'}</span><p>{message.text}</p></div>)}</div><div className="assistant-prompts"><span>Try asking</span>{['How can I improve my resume?', 'Compare my resume with a job description', 'Help me prepare for an interview'].map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)}>{prompt} →</button>)}</div><form className="assistant-input" onSubmit={(event) => { event.preventDefault(); sendMessage(); }}><input aria-label="Message your career assistant" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask me anything about your career..." /><button type="submit" aria-label="Send message" disabled={!draft.trim()}>↑</button></form><small className="assistant-disclaimer">AI can make mistakes. Review suggestions before using them.</small></Card><div className="assistant-sidebar"><Card><div className="section-title"><div><h2>What I can help with</h2><p>Your personal career toolkit.</p></div></div>{[['▤','Resume review','Get targeted feedback and ATS tips','/analysis'],['⌕','Compare a role','Match your resume to a job description','/job-match'],['◉','Interview practice','Build confidence with mock questions','/mock-interview'],['▣','Resume design','Explore professional templates','/templates']].map(([icon,title,detail,path]) => <button className="assistant-tool" key={title} onClick={() => navigate(path)}><span>{icon}</span><span><b>{title}</b><small>{detail}</small></span><i>›</i></button>)}</Card><Card className="assistant-insight"><span>✦</span><b>Your profile insight</b><p>Your experience with React and TypeScript is in high demand. Add quantified project outcomes to stand out.</p><button className="text-link" onClick={() => navigate('/suggestions')}>See suggestions →</button></Card></div></div>
+    <div className="assistant-layout"><Card className="assistant-chat"><div className="assistant-chat-header"><span className="assistant-avatar">✦</span><span><b>Your career copilot</b><small><i /> Ready to help</small></span><button className="text-link" onClick={() => setMessages([{ from: 'assistant', text: 'Fresh start! What would you like help with today?' }])}>New conversation</button></div><div className="assistant-messages" aria-live="polite">{messages.map((message, index) => <div className={`chat-message ${message.from === 'user' ? 'chat-user' : 'chat-assistant'}`} key={`${message.from}-${index}`}><span className="chat-avatar">{message.from === 'user' ? userInitials(user?.name) : '✦'}</span>{message.from === 'assistant' ? <AssistantMessage text={message.text} /> : <p>{message.text}</p>}</div>)}</div><div className="assistant-prompts"><span>Try asking</span>{['How can I improve my resume?', 'Compare my resume with a job description', 'Help me prepare for an interview'].map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)}>{prompt} →</button>)}</div><form className="assistant-input" onSubmit={(event) => { event.preventDefault(); sendMessage(); }}><input aria-label="Message your career assistant" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask me anything about your career..." /><button type="submit" aria-label="Send message" disabled={!draft.trim()}>↑</button></form><small className="assistant-disclaimer">AI can make mistakes. Review suggestions before using them.</small></Card><div className="assistant-sidebar"><Card><div className="section-title"><div><h2>What I can help with</h2><p>Your personal career toolkit.</p></div></div>{[['▤','Resume review','Get targeted feedback and ATS tips','/analysis'],['⌕','Compare a role','Match your resume to a job description','/job-match'],['◉','Interview practice','Build confidence with mock questions','/mock-interview'],['▣','Resume design','Explore professional templates','/templates']].map(([icon,title,detail,path]) => <button className="assistant-tool" key={title} onClick={() => navigate(path)}><span>{icon}</span><span><b>{title}</b><small>{detail}</small></span><i>›</i></button>)}</Card><Card className="assistant-insight"><span>✦</span><b>Your profile insight</b><p>Your experience with React and TypeScript is in high demand. Add quantified project outcomes to stand out.</p><button className="text-link" onClick={() => navigate('/suggestions')}>See suggestions →</button></Card></div></div>
   </>;
 }
 
 function MockInterview({ notify }) {
   const [started, setStarted] = useState(false);
+  const [difficulty, setDifficulty] = useState('medium');
+  const [round, setRound] = useState('mixed');
   const [answer, setAnswer] = useState('');
   const [question, setQuestion] = useState(0);
-  const [feedback, setFeedback] = useState('');
+  const [questions, setQuestions] = useState([]);
+  const [questionLoading, setQuestionLoading] = useState(true);
+  const [feedback, setFeedback] = useState({ strengths: [], improvements: [] });
   const [attempted, setAttempted] = useState(0);
-  const [micOn, setMicOn] = useState(true);
-  const [cameraOn, setCameraOn] = useState(true);
-  const questions = ['Tell me about a project you’re proud of and the impact it had.', 'How do you handle a challenging deadline?', 'What makes you the right person for this role?'];
-  const submitAnswer = () => {
-    if (!answer.trim()) {
-      notify('Write an answer before submitting.');
-      return;
-    }
-    setFeedback(practiceFeedback(answer));
-    setAttempted((current) => current + 1);
+  const [loading, setLoading] = useState(false);
+  const loadQuestions = async () => {
+    setQuestionLoading(true);
+    setQuestions([]);
+    setQuestion(0);
     setAnswer('');
-    setQuestion((current) => (current + 1) % questions.length);
+    setFeedback(null);
+    setAttempted(0);
+    try {
+      const result = await apiRequest('/interview/questions', { method: 'POST', body: JSON.stringify({ role: 'Senior Product Designer', difficulty, round }) });
+      setQuestions(Array.isArray(result.questions) ? result.questions : []);
+      setQuestion(0);
+      setAnswer('');
+      setFeedback(null);
+      setAttempted(0);
+    } catch (error) {
+      setQuestions([]);
+      notify(error.message || 'Could not generate interview questions. Please try again.');
+    } finally { setQuestionLoading(false); }
+  };
+  const questionsRequested = useRef(false);
+  useEffect(() => {
+    if (!questionsRequested.current) {
+      questionsRequested.current = true;
+      loadQuestions();
+    }
+  }, []);
+  const submitAnswer = async () => {
+    if (!started) { notify('Click Start practice before submitting an answer.'); return; }
+    if (question >= questions.length || !questions.length) { notify('This session is complete. Start a new question set to continue.'); return; }
+    if (!answer.trim()) { notify('Write a short answer before requesting feedback.'); return; }
+    setLoading(true);
+    try {
+      const result = await apiRequest('/interview/feedback', { method: 'POST', body: JSON.stringify({ question: questions[question], answer, role: 'Senior Product Designer' }) });
+      setFeedback({ ...result, strengths: Array.isArray(result.strengths) ? result.strengths : [], improvements: Array.isArray(result.improvements) ? result.improvements : [] });
+      setAttempted((current) => current + 1);
+      setQuestion((current) => Math.min(current + 1, questions.length));
+      setAnswer('');
+    } catch (error) { notify(error.message || 'Could not get AI feedback. Please try again.'); }
+    finally { setLoading(false); }
   };
   return <>
-    <PageHeading eyebrow="PRACTICE WITH CONFIDENCE" title="Mock interview" subtitle="Practice sample questions with basic, rule-based feedback. This demo does not use AI or your camera/microphone." action={<Button variant="secondary" onClick={() => { setStarted(false); setQuestion(0); setAnswer(''); setFeedback(''); setAttempted(0); }}>↻ New session</Button>} />
-    <div className="mock-interview-layout"><div className="mock-interview-main"><Card className="mock-video-card"><div className="mock-video-toolbar"><span>{started ? '● SESSION IN PROGRESS' : 'READY WHEN YOU ARE'}</span><span>Senior Product Designer · Practice interview</span></div><div className="mock-video-stage"><div className="interviewer-avatar">AM</div><span className="interviewer-name">Alex Morgan <small>AI interviewer</small></span><div className="video-controls"><button aria-label="Toggle microphone" onClick={() => notify('Microphone preference updated.')}>♩</button><button aria-label="Toggle camera" onClick={() => notify('Camera preference updated.')}>▣</button><button className={started ? 'end-session' : 'start-session'} onClick={() => { setStarted(!started); if (started) notify('Practice session ended. Your feedback is ready.'); }}>{started ? 'End session' : '▶ Start practice'}</button></div></div><div className="mock-question"><span>QUESTION {question + 1} OF {questions.length}</span><b>{questions[question]}</b><p>{started ? 'Take a moment to organize your thoughts, then share your answer.' : 'Start the session when you’re ready to answer.'}</p></div><label className="field-label">Your answer<textarea rows="4" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your response here, or practice speaking out loud..." /></label><div className="mock-answer-actions"><Button variant="secondary" onClick={() => { setQuestion((current) => (current + 1) % questions.length); setAnswer(''); }}>Skip question</Button><Button onClick={() => { if (!answer.trim()) { notify('Write a short answer before requesting feedback.'); return; } notify('Your answer was saved. AI feedback is ready.'); setQuestion((current) => (current + 1) % questions.length); setAnswer(''); }}>Submit answer →</Button></div></Card></div><div className="mock-feedback-column"><Card><div className="section-title"><div><h2>Interview readiness</h2><p>Your practice session overview.</p></div></div><div className="mock-score-ring"><ProgressRing score={88} label="Readiness" /></div><div className="mock-feedback-list"><b>AI feedback</b><p>Speak clearly about your individual contribution and include a measurable result where possible.</p><span>✓ Clear communication</span><span>↗ Add a specific outcome</span><span>✦ Try the STAR method</span></div></Card><Card className="mock-tip-card"><b>✦ Practice tip</b><p>Use the STAR method to structure a clear answer: Situation, Task, Action, and Result.</p></Card></div></div>
+    <PageHeading eyebrow="PRACTICE WITH CONFIDENCE" title="Mock interview" subtitle="Get role-specific questions and AI feedback." action={<Button variant="secondary" disabled={questionLoading} onClick={() => { setStarted(false); loadQuestions(); }}>New AI question set</Button>} />
+    <InterviewSettings difficulty={difficulty} setDifficulty={setDifficulty} round={round} setRound={setRound} />
+    <div className="mock-interview-layout"><div className="mock-interview-main"><Card className="mock-video-card"><div className="mock-video-toolbar"><span>{started ? '● SESSION IN PROGRESS' : 'READY WHEN YOU ARE'}</span><span>Senior Product Designer · Practice interview</span></div><div className="mock-video-stage"><div className="interviewer-avatar">AM</div><span className="interviewer-name">Alex Morgan <small>AI interviewer</small></span><div className="video-controls"><button disabled={questionLoading || !questions.length} className={started ? 'end-session' : 'start-session'} onClick={() => { setStarted(!started); if (started) notify('Practice session ended.'); }}>{started ? 'End session' : '▶ Start practice'}</button></div></div><div className="mock-question"><span>{question >= questions.length && questions.length ? 'SESSION COMPLETE' : `QUESTION ${question + 1} OF ${questions.length}`}</span><b>{questions[question] || (questionLoading ? 'Generating your AI interview question...' : question >= questions.length && questions.length ? 'You completed all 10 questions. Start a new set to practice again.' : 'Start a new session to generate questions.')}</b><p>{started ? 'Take a moment to organize your thoughts, then share your answer.' : 'Start the session when you’re ready to answer.'}</p></div><label className="field-label">Your answer<textarea rows="4" disabled={!started || questionLoading || question >= questions.length} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your response here, or practice speaking out loud..." /></label><VoiceAnswerTools text={questions[question] || "Interview question"} onTranscript={(transcript) => setAnswer((current) => current.trim() ? `${current.trim()} ${transcript}` : transcript)} notify={notify} disabled={questionLoading || !started || question >= questions.length} /><div className="mock-answer-actions"><Button variant="secondary" disabled={loading || questionLoading || !started || !questions.length || question >= questions.length} onClick={() => { setQuestion((current) => Math.min(current + 1, questions.length)); setAnswer(''); setFeedback(null); }}>Skip question</Button><Button disabled={loading || questionLoading || !started || !questions.length || question >= questions.length} onClick={submitAnswer}>{loading ? 'Getting AI feedback...' : 'Get AI feedback'}</Button></div></Card></div><div className="mock-feedback-column"><Card><div className="section-title"><div><h2>Interview readiness</h2><p>Your practice session overview.</p></div></div><div className="mock-score-ring"><ProgressRing score={feedback?.score || 0} label="Latest score" /></div><div className="mock-feedback-list"><b>AI feedback</b><p>{feedback ? `${feedback.provider} feedback (${feedback.score}/100): ${feedback.feedback}` : 'Your personalized feedback will appear here after you submit an answer.'}</p>{feedback?.strengths.map((item) => <span key={item}>Strength: {item}</span>)}{feedback?.improvements.map((item) => <span key={item}>Try next: {item}</span>)}</div></Card><Card className="mock-tip-card"><b>✦ Practice tip</b><p>Use the STAR method to structure a clear answer: Situation, Task, Action, and Result.</p></Card></div></div>
   </>;
 }
 
@@ -799,7 +1040,26 @@ function Profile({ notify, user }) {
   </>;
 }
 
-function Settings({ notify, user }) {
+function Settings({ notify: notifyParent, user, onAccountDeleted }) {
+  const [deleting, setDeleting] = useState(false);
+  const deleteAccount = async () => {
+    if (deleting || !window.confirm('Delete your account and all uploaded resumes permanently? This cannot be undone.')) return;
+    setDeleting(true);
+    try {
+      await apiRequest('/auth/account', { method: 'DELETE' });
+      onAccountDeleted();
+    } catch (error) {
+      notify(error.message || 'Could not delete your account. Please try again.');
+      setDeleting(false);
+    }
+  };
+  const notify = (message) => {
+    if (message === 'Contact support to permanently delete your account.') {
+      deleteAccount();
+      return;
+    }
+    notifyParent(message);
+  };
   return <>
     <PageHeading eyebrow="ACCOUNT" title="Settings" subtitle="Choose how CV Insights works for you." />
     <div className="settings-layout"><Card><div className="section-title"><div><h2>Preferences</h2><p>Customize your workspace experience.</p></div></div><SettingRow title="Email notifications" detail="Get updates about your analysis and career activity." defaultChecked /><SettingRow title="Weekly career digest" detail="A weekly summary of your career progress and suggestions." defaultChecked /><SettingRow title="Product updates" detail="Hear about new features and improvements." /><SettingRow title="Keep resume history" detail="Save your previous resume analyses to your account." defaultChecked /><div className="profile-save"><Button onClick={()=>notify('Settings saved successfully.')}>Save preferences</Button></div></Card><Card><div className="section-title"><div><h2>Account security</h2><p>Manage your sign-in and account details.</p></div></div><div className="security-row"><span className="security-icon">♙</span><div><b>Password</b><span>Last updated 3 months ago</span></div><button onClick={()=>notify('Password reset link sent to your email.')}>Change password →</button></div><div className="security-row"><span className="security-icon">✉</span><div><b>Email address</b><span>{user?.email || 'Sign in to view your email'}{user?.email && ' · Verified'}</span></div><span className="verified">✓ Verified</span></div><div className="danger-zone"><b>Delete account</b><p>Permanently remove your account and all associated data.</p><Button variant="danger" onClick={()=>notify('Contact support to permanently delete your account.')}>Delete account</Button></div></Card></div>
@@ -1046,4 +1306,19 @@ function AuthPage({ page, navigate, notify }) {
   );
 }
 
-export default App;
+class AppErrorBoundary extends React.Component {
+  state = { error: null };
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    return <div className="app-error-fallback"><h1>CV Insights could not load this page</h1><p>Refresh the page and try again. If it continues, restart the frontend and backend servers.</p><button type="button" onClick={() => window.location.reload()}>Refresh page</button><details><summary>Technical details</summary><pre>{this.state.error.message}</pre></details></div>;
+  }
+}
+
+export default function AppRoot() {
+  return <AppErrorBoundary><App /></AppErrorBoundary>;
+}

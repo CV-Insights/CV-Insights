@@ -7,7 +7,10 @@ const dotenv = require("dotenv");
 const backendEnv = path.resolve(__dirname, "../.env");
 const rootEnv = path.resolve(__dirname, "../../.env");
 const envPath = fs.existsSync(backendEnv) ? backendEnv : rootEnv;
-dotenv.config({ path: envPath });
+// This project explicitly prefers its local .env over inherited shell values.
+// dotenv otherwise preserves an older process-level GEMINI_API_KEY and ignores
+// the key the developer just saved in Backend/.env.
+dotenv.config({ path: envPath, override: true });
 
 const app = require("./app");
 const connectDatabase = require("./config/db");

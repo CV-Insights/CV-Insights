@@ -1,6 +1,10 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const fs = require("node:fs/promises");
+const path = require("node:path");
 const User = require("../models/User");
+const Resume = require("../models/Resume");
+const { uploadRoot } = require("../middleware/uploadMiddleware");
 
 const MIN_NAME_LENGTH = 2;
 const MIN_PASSWORD_LENGTH = 8;
@@ -97,8 +101,29 @@ async function getCurrentUser(req, res) {
   return res.json({ user: toPublicUser(user) });
 }
 
+async function deleteAccount(req, res) {
+  const user = await User.findById(req.userId);
+
+  if (!user) {
+    return res.status(404).json({ error: "Account not found." });
+  }
+
+  await Resume.deleteMany({ owner: user._id });
+  await User.deleteOne({ _id: user._id });
+
+  // Resume PDFs are stored in a per-user directory. Removing it keeps the
+  // account deletion complete even when the database record is gone.
+  await fs.rm(path.join(uploadRoot, user._id.toString()), {
+    recursive: true,
+    force: true,
+  });
+
+  return res.status(204).end();
+}
+
 module.exports = {
   register,
   login,
   getCurrentUser,
+  deleteAccount,
 };
