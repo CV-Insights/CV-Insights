@@ -2121,8 +2121,7 @@ body,
   margin-bottom: 14px;
 }
 
-.analytics-trend-card .section-title select,
-.application-table-card .section-title select {
+.analytics-trend-card .section-title select {
   max-width: 190px;
   min-height: 32px;
   padding: 0 10px;
@@ -2222,135 +2221,6 @@ body,
 
 .analytics-stats {
   margin-bottom: 14px;
-}
-
-.skill-role-card {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 14px;
-}
-
-.skill-role-card .field-label {
-  width: min(340px, 100%);
-  margin: 0;
-}
-
-.skill-role-note {
-  padding-bottom: 10px;
-  color: #748198;
-  font-size: 10px;
-}
-
-.skill-summary-grid {
-  display: grid;
-  grid-template-columns: .85fr 1.15fr;
-  gap: 14px;
-}
-
-.skill-score-content {
-  display: flex;
-  align-items: center;
-  gap: 17px;
-}
-
-.skill-score-content > div:last-child > b {
-  color: #263650;
-  font-size: 12px;
-}
-
-.skill-score-content p,
-.mock-question p {
-  color: #718097;
-  font-size: 10px;
-  line-height: 1.6;
-}
-
-.skill-score-content .button {
-  margin-top: 7px;
-}
-
-.skill-bars {
-  display: grid;
-  gap: 13px;
-}
-
-.skill-bar-row > div:first-child {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-
-.skill-bar-row b {
-  color: #33445c;
-  font-size: 10px;
-}
-
-.skill-state {
-  color: #198c60;
-  font-size: 9px;
-}
-
-.skill-state-gap {
-  color: #bd7a2b;
-}
-
-.skill-track {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 5px;
-  background: #edf1f6;
-}
-
-.skill-track i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #2ab998, #53cda4);
-}
-
-.skill-bar-row:nth-child(n+4) .skill-track i {
-  background: linear-gradient(90deg, #f0bd64, #ec9c50);
-}
-
-.skill-roadmap {
-  margin-top: 14px;
-}
-
-.roadmap-list > div {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 72px auto;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 0;
-  border-top: 1px solid #edf0f5;
-}
-
-.roadmap-number {
-  color: #3478ed;
-  font: 700 12px Manrope, sans-serif;
-}
-
-.roadmap-list > div > span:nth-child(2) {
-  display: grid;
-  gap: 4px;
-}
-
-.roadmap-list b {
-  color: #31425a;
-  font-size: 10px;
-}
-
-.roadmap-list small,
-.roadmap-time {
-  color: #78869b;
-  font-size: 9px;
-}
-
-.roadmap-list .text-link {
-  justify-self: end;
 }
 
 .job-match-banner {
@@ -2477,65 +2347,6 @@ body,
 .empty-results {
   color: #718097;
   font-size: 11px;
-}
-
-.application-stats {
-  margin-bottom: 14px;
-}
-
-.application-table-card .section-title {
-  align-items: center;
-}
-
-.applications-table td:first-child {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.company-mini {
-  width: 30px;
-  height: 30px;
-}
-
-.company-mini.green {
-  background: #e8f7ef;
-  color: #218b61;
-}
-
-.company-mini.orange {
-  background: #fff4e8;
-  color: #bd7a31;
-}
-
-.company-mini.blue {
-  background: #edf3ff;
-  color: #3973d1;
-}
-
-.application-role {
-  display: grid;
-  gap: 4px;
-}
-
-.application-role b {
-  color: #263650;
-  font-size: 10px;
-}
-
-.application-role small {
-  color: #7b889d;
-  font-size: 9px;
-}
-
-.applications-table td select {
-  max-width: 125px;
-  padding: 6px 8px;
-  border: 1px solid #dce4ef;
-  border-radius: 6px;
-  background: #fff;
-  color: #43536b;
-  font-size: 9px;
 }
 
 .assistant-layout {
@@ -3338,12 +3149,6 @@ body,
     flex-wrap: wrap;
   }
 
-  .application-table-card .section-title {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .application-table-card .section-title select,
   .analytics-trend-card .section-title select {
     width: 100%;
     max-width: none;
@@ -3525,4 +3330,26 @@ body,
     animation: none;
     transition: none;
   }
+}
+.side-nav {
+  scroll-behavior: smooth;
+  scrollbar-color: rgba(255, 255, 255, .72) transparent;
+  scrollbar-width: thin;
+}
+
+.side-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.side-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.side-nav::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .72);
+}
+
+.side-nav::-webkit-scrollbar-thumb:hover {
+  background: #fff;
 }

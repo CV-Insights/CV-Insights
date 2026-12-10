@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiDownload, apiRequest, clearAuthToken, getAuthToken, saveAuthToken } from './api.js';
 import ResumeBuilderPage from './components/ResumeBuilderPage.jsx';
-import ResumeImprovementPage from './components/ResumeImprovementPage.jsx';
 
 const pages = [
   { id: 'dashboard', label: 'Dashboard', icon: '▦', path: '/app/dashboard' },
@@ -13,10 +12,6 @@ const pages = [
   { id: 'history', label: 'History', icon: '◷', path: '/app/history' },
   { id: 'suggestions', label: 'AI Suggestions', icon: '✣', path: '/app/suggestions' },
   { id: 'ats-check', label: 'ATS Compatibility', icon: '✓', path: '/app/ats-check' },
-  { id: 'improve', label: 'Resume Improvement', icon: '✎', path: '/app/improve' },
-  { id: 'skills', label: 'Skill Gap Analyzer', icon: '◈', path: '/app/skills' },
-  { id: 'jobs', label: 'Job Recommendations', icon: '⌕', path: '/app/jobs' },
-  { id: 'applications', label: 'Application Tracker', icon: '▤', path: '/app/applications' },
   { id: 'mock-interview', label: 'Mock Interview', icon: '◉', path: '/app/mock-interview' },
   { id: 'assistant', label: 'AI Career Assistant', icon: '✦', path: '/app/assistant' },
   { id: 'profile', label: 'Profile', icon: '♙', path: '/app/profile' },
@@ -73,8 +68,6 @@ const routeFor = (path) => {
     '/resume-analysis': 'analysis',
     '/ats-check': 'ats-check',
     '/ats-compatibility': 'ats-check',
-    '/improve': 'improve',
-    '/resume-improvement': 'improve',
     '/job-match': 'job-match',
     '/job-description': 'job-match',
     '/suggestions': 'suggestions',
@@ -85,12 +78,6 @@ const routeFor = (path) => {
     '/interview-prep': 'interview',
     '/history': 'history',
     '/analytics': 'history',
-    '/skills': 'skills',
-    '/skill-gap': 'skills',
-    '/jobs': 'jobs',
-    '/job-recommendations': 'jobs',
-    '/applications': 'applications',
-    '/application-tracker': 'applications',
     '/mock-interview': 'mock-interview',
     '/assistant': 'assistant',
     '/career-assistant': 'assistant',
@@ -110,7 +97,6 @@ function App() {
   const [analysisResult, setAnalysisResult] = useState(null);
   const [resumes, setResumes] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
-  const [applications, setApplications] = useSavedState('cv-insights-applications', []);
   const searchMatches = search.trim()
     ? [
       ...pages.filter((item) => item.label.toLowerCase().includes(search.trim().toLowerCase()))
@@ -164,15 +150,6 @@ function App() {
     setPath(destination);
     window.scrollTo(0, 0);
   }, []);
-  const trackApplication = (job) => {
-    if (applications.some((item) => item.role === job.role && item.company === job.company)) {
-      setNotice(`${job.role} at ${job.company} is already in your tracker.`);
-      return;
-    }
-    setApplications((current) => [{ ...job, id: crypto.randomUUID(), date: new Date().toLocaleDateString(), status: 'Saved' }, ...current]);
-    notifyIfNewApplication(job);
-  };
-  const notifyIfNewApplication = (job) => setNotice(`${job.role} at ${job.company} added to your application tracker.`);
   const openSearchMatch = (match) => {
     if (match.resume) {
       setAnalysisResult(match.resume);
@@ -248,7 +225,7 @@ function App() {
         </a>
         <nav className="side-nav" aria-label="Main navigation">
           <span className="nav-caption">WORKSPACE</span>
-          {pages.slice(0, 15).map((item) => (
+          {pages.slice(0, -2).map((item) => (
             <a key={item.id} className={`nav-link ${activePage === item.id ? 'active' : ''}`} href={item.path}
               onClick={(event) => { event.preventDefault(); navigate(item.path); }}>
               <span className="nav-icon">{item.icon}</span>{item.label}
@@ -256,7 +233,7 @@ function App() {
             </a>
           ))}
           <span className="nav-caption nav-caption-account">ACCOUNT</span>
-          {pages.slice(15).map((item) => (
+          {pages.slice(-2).map((item) => (
             <a key={item.id} className={`nav-link ${activePage === item.id || (page === 'profile-setup' && item.id === 'profile') ? 'active' : ''}`} href={item.path}
               onClick={(event) => { event.preventDefault(); navigate(item.path); }}>
               <span className="nav-icon">{item.icon}</span>{item.label}
@@ -297,20 +274,16 @@ function App() {
           </div>
         </header>
         <div className="page-content">
-          {page === 'dashboard' && <Dashboard navigate={navigate} resumes={resumes} applications={applications} user={currentUser} />}
+          {page === 'dashboard' && <Dashboard navigate={navigate} resumes={resumes} user={currentUser} />}
           {page === 'upload' && <Upload navigate={navigate} notify={setNotice} onAnalysis={(item) => { setAnalysisResult(item); setResumes((current) => [item, ...current.filter((resume) => resume.id !== item.id)]); }} resumes={resumes} onOpen={(item) => { setAnalysisResult(item); navigate('/analysis'); }} />}
           {page === 'analysis' && <Analysis navigate={navigate} notify={setNotice} result={analysisResult} />}
           {page === 'ats-check' && <ATSCheck navigate={navigate} notify={setNotice} result={analysisResult || resumes[0]} />}
-          {page === 'improve' && <ResumeImprovementPage notify={setNotice} navigate={navigate} />}
-          {page === 'job-match' && <JobMatch notify={setNotice} resumes={resumes} onTrackApplication={trackApplication} />}
+          {page === 'job-match' && <JobMatch notify={setNotice} resumes={resumes} />}
           {page === 'suggestions' && <Suggestions navigate={navigate} />}
           {page === 'templates' && <Templates notify={setNotice} navigate={navigate} />}
           {page === 'builder' && <ResumeBuilderPage notify={setNotice} user={currentUser} />}
           {page === 'interview' && <Interview notify={setNotice} />}
           {page === 'history' && <History navigate={navigate} resumes={resumes} onOpen={(item) => { setAnalysisResult(item); navigate('/analysis'); }} onDownload={downloadResume} onDelete={deleteResume} />}
-          {page === 'skills' && <SkillGap navigate={navigate} notify={setNotice} />}
-          {page === 'jobs' && <JobRecommendations notify={setNotice} onTrackApplication={trackApplication} />}
-          {page === 'applications' && <ApplicationTracker notify={setNotice} applications={applications} setApplications={setApplications} />}
           {page === 'mock-interview' && <MockInterview notify={setNotice} />}
           {page === 'assistant' && <CareerAssistant navigate={navigate} notify={setNotice} user={currentUser} />}
           {page === 'profile' && <Profile notify={setNotice} user={currentUser} />}
@@ -324,7 +297,7 @@ function App() {
 }
 
 function pageTitle(page) {
-  const titles = { dashboard: 'Dashboard', upload: 'Resume Analysis', analysis: 'Analysis Results', 'ats-check': 'ATS Compatibility', improve: 'Resume Improvement', 'job-match': 'Job Match', suggestions: 'AI Suggestions', templates: 'Resume Templates', builder: 'Resume Builder', interview: 'Interview Prep', history: 'History & Analytics', skills: 'Skill Gap Analyzer', jobs: 'Job Recommendations', applications: 'Application Tracker', 'mock-interview': 'Mock Interview', assistant: 'AI Career Assistant', profile: 'Profile & Settings', settings: 'Settings', 'profile-setup': 'Profile Setup' };
+  const titles = { dashboard: 'Dashboard', upload: 'Resume Analysis', analysis: 'Analysis Results', 'ats-check': 'ATS Compatibility', 'job-match': 'Job Match', suggestions: 'AI Suggestions', templates: 'Resume Templates', builder: 'Resume Builder', interview: 'Interview Prep', history: 'History & Analytics', 'mock-interview': 'Mock Interview', assistant: 'AI Career Assistant', profile: 'Profile & Settings', settings: 'Settings', 'profile-setup': 'Profile Setup' };
   return titles[page] || 'Dashboard';
 }
 
@@ -344,7 +317,7 @@ function StatCard({ icon, label, value, change, color }) {
   return <div className="stat-card"><span className={`stat-icon ${color}`}>{icon}</span><div className="stat-label">{label}</div><strong>{value}</strong><div className={`stat-change ${change.startsWith('-') ? 'down' : ''}`}>{change}</div></div>;
 }
 
-function Dashboard({ navigate, resumes, applications = [], user }) {
+function Dashboard({ navigate, resumes, user }) {
   const latestResume = resumes[0];
   const latestAnalysis = latestResume?.analysis;
   const matchedKeywordCount = latestAnalysis?.matchedKeywords?.length || 0;
@@ -364,7 +337,7 @@ function Dashboard({ navigate, resumes, applications = [], user }) {
       <StatCard icon="CV" label="Resumes analyzed" value={resumes.length} change="Saved to your history" color="purple" />
       <StatCard icon="ATS" label="Average ATS score" value={averageScore === null ? '—' : `${averageScore}%`} change={averageScore === null ? 'Analyze your first resume' : 'Across your analyses'} color="blue" />
       <StatCard icon="KEY" label="Keywords matched" value={latestAnalysis ? matchedKeywordCount : '—'} change={latestAnalysis ? 'On your latest resume' : 'Add a job description'} color="green" />
-      <StatCard icon="JOB" label="Applications tracked" value={applications.length} change="Saved opportunities" color="orange" />
+      <StatCard icon="CV" label="Resume templates" value="Ready" change="Explore designs" color="orange" />
     </div>
 
     <div className="dashboard-focus-grid">
@@ -396,15 +369,15 @@ function Dashboard({ navigate, resumes, applications = [], user }) {
       </Card>
 
       <Card className="dashboard-next-steps">
-        <div className="section-title"><div><h2>Your next best steps</h2><p>Small updates, stronger applications.</p></div></div>
+        <div className="section-title"><div><h2>Your next best steps</h2><p>Small updates, stronger resumes.</p></div></div>
         <button className="dashboard-step" onClick={() => navigate('/upload')}>
           <span className="dashboard-step-number violet">01</span>
           <span><b>Check a role match</b><small>Compare your resume with a job description.</small></span>
           <span className="dashboard-step-arrow">&gt;</span>
         </button>
-        <button className="dashboard-step" onClick={() => navigate('/improve')}>
+        <button className="dashboard-step" onClick={() => navigate('/builder')}>
           <span className="dashboard-step-number cyan">02</span>
-          <span><b>Strengthen a bullet</b><small>Show your impact with a clear result.</small></span>
+          <span><b>Polish your resume</b><small>Update your experience in the resume builder.</small></span>
           <span className="dashboard-step-arrow">&gt;</span>
         </button>
         <button className="dashboard-step" onClick={() => navigate('/templates')}>
@@ -547,7 +520,7 @@ function ATSCheck({ navigate, result }) {
     <PageHeading eyebrow="RESUME TOOLS" title="Resume keyword check" subtitle="View the comparison from your selected resume analysis." action={<Button variant="secondary" onClick={() => navigate('/upload')}>Check another resume</Button>} />
     <PriorityKeywords analysis={analysis} />
     <Card className="ats-overview-card"><div className="ats-score-overview"><ProgressRing score={analysis.score} label="Keyword match" /><div><span className="ats-status-label">{passed} of {checks.length} checks passed</span><h2>{result.originalName}</h2><p>This is a text and keyword comparison only, not a guarantee of ATS compatibility.</p></div></div><div className="ats-overview-metrics"><span><b>{analysis.resumeKeywords.length}</b>Resume terms</span><span><b>{analysis.jobKeywords.length}</b>Job terms</span><span><b>{analysis.matchedKeywords.length}</b>Matched terms</span></div></Card>
-    <div className="ats-detail-grid"><Card><div className="section-title"><div><h2>Analysis checklist</h2><p>Checks available from this text-based analysis.</p></div></div><div className="ats-checklist">{checks.map(([icon,title,detail,status]) => <div className="ats-check-row" key={title}><span className={`ats-check-icon ${status === 'Passed' ? '' : 'needs-review'}`}>{icon}</span><span><b>{title}</b><small>{detail}</small></span><span className={`ats-check-status ${status === 'Passed' ? '' : 'needs-review'}`}>{status}</span></div>)}</div></Card><Card><div className="section-title"><div><h2>Keyword coverage</h2><p>Terms from the uploaded resume and job description.</p></div></div><div className="ats-keyword-meter"><div><span>Matched terms</span><b>{analysis.matchedKeywords.length} / {analysis.jobKeywords.length}</b></div><div className="skill-track"><i style={{ width: `${analysis.score}%` }} /></div></div><KeywordTags values={analysis.matchedKeywords} /><h3 className="mini-heading">Terms not found in the resume</h3><KeywordTags warning values={analysis.missingKeywords} /><div className="ats-recommendation"><b>Review missing terms</b><p>Only add a skill if it accurately reflects your experience.</p><Button onClick={() => navigate('/improve')}>Open resume improvement →</Button></div></Card></div>
+    <div className="ats-detail-grid"><Card><div className="section-title"><div><h2>Analysis checklist</h2><p>Checks available from this text-based analysis.</p></div></div><div className="ats-checklist">{checks.map(([icon,title,detail,status]) => <div className="ats-check-row" key={title}><span className={`ats-check-icon ${status === 'Passed' ? '' : 'needs-review'}`}>{icon}</span><span><b>{title}</b><small>{detail}</small></span><span className={`ats-check-status ${status === 'Passed' ? '' : 'needs-review'}`}>{status}</span></div>)}</div></Card><Card><div className="section-title"><div><h2>Keyword coverage</h2><p>Terms from the uploaded resume and job description.</p></div></div><div className="ats-keyword-meter"><div><span>Matched terms</span><b>{analysis.matchedKeywords.length} / {analysis.jobKeywords.length}</b></div><div className="skill-track"><i style={{ width: `${analysis.score}%` }} /></div></div><KeywordTags values={analysis.matchedKeywords} /><h3 className="mini-heading">Terms not found in the resume</h3><KeywordTags warning values={analysis.missingKeywords} /><div className="ats-recommendation"><b>Review missing terms</b><p>Only add a skill if it accurately reflects your experience.</p><Button onClick={() => navigate('/builder')}>Review resume suggestions →</Button></div></Card></div>
   </>;
 }
 
@@ -587,7 +560,7 @@ function RecommendationList({ notify }) {
   return <div className="recommendation-list">{suggestions.map(([icon,title,desc,level])=><div className="recommendation" key={title}><span className="recommend-icon">{icon}</span><div><b>{title}</b><p>{desc}</p><span className="impact">{level}</span></div><button className="small-apply" onClick={() => notify(`Applied suggestion: ${title}`)}>Apply</button></div>)}</div>;
 }
 
-function JobMatch({ notify, resumes, onTrackApplication }) {
+function JobMatch({ notify, resumes }) {
   const [job, setJob] = useState('Senior Software Engineer');
   const [company, setCompany] = useState('Acme Technologies');
   const [description, setDescription] = useState('');
@@ -604,7 +577,7 @@ function JobMatch({ notify, resumes, onTrackApplication }) {
     <PageHeading eyebrow="RESUME TOOLS" title="Job description matcher" subtitle="Compare a saved resume with a job description using a basic word-overlap check." />
     <div className="match-layout">
       <Card className="job-form"><div className="section-title"><div><h2>Job details</h2><p>Add the role you’re applying for.</p></div></div><label className="field-label">Job title<input value={job} onChange={(event)=>setJob(event.target.value)} /></label><label className="field-label">Company<input value={company} onChange={(event)=>setCompany(event.target.value)} /></label><label className="field-label">Job description<textarea value={description} onChange={(event)=>{setDescription(event.target.value);setMatched(false);}} rows="10" placeholder="Paste the job description here." /></label><Button onClick={()=>{if(!resume){notify('Upload and analyze a resume first.');return;}if(!description.trim()){notify('Paste a job description first.');return;}setMatched(true);}}>✦ Match my resume →</Button><small className="match-note">{resume ? `Resume: ${resume.originalName}` : 'No analyzed resume yet. Upload one to compare.'}</small></Card>
-      <Card className="match-results"><div className="section-title"><div><h2>Match results</h2><p>{company || 'Your target company'} · {job || 'Target role'}</p></div><span className="match-live">{matched ? 'RESULT' : 'READY'}</span></div>{matched ? <><div className="match-score-wrap"><ProgressRing score={matchScore} label="Word overlap" /><div><b>{matchedKeywords.length} matching terms</b><p>This is a basic word comparison, not an AI or ATS score.</p></div></div><h3 className="mini-heading">Terms found in both</h3>{matchedKeywords.length ? <KeywordTags values={matchedKeywords} /> : <p className="empty-results">No matching terms found.</p>}<h3 className="mini-heading missing-heading">Job description terms not found in resume</h3>{missingKeywords.length ? <KeywordTags warning values={missingKeywords.slice(0, 20)} /> : <p className="empty-results">No unmatched terms found.</p>}<Button variant="secondary" onClick={() => onTrackApplication({ role: job.trim() || 'Untitled role', company: company.trim() || 'Unknown company', color: 'blue' })}>＋ Track this role</Button></> : <p className="empty-results">Add a job description and click “Match my resume” to see the comparison.</p>}</Card>
+      <Card className="match-results"><div className="section-title"><div><h2>Match results</h2><p>{company || 'Your target company'} · {job || 'Target role'}</p></div><span className="match-live">{matched ? 'RESULT' : 'READY'}</span></div>{matched ? <><div className="match-score-wrap"><ProgressRing score={matchScore} label="Word overlap" /><div><b>{matchedKeywords.length} matching terms</b><p>This is a basic word comparison, not an AI or ATS score.</p></div></div><h3 className="mini-heading">Terms found in both</h3>{matchedKeywords.length ? <KeywordTags values={matchedKeywords} /> : <p className="empty-results">No matching terms found.</p>}<h3 className="mini-heading missing-heading">Job description terms not found in resume</h3>{missingKeywords.length ? <KeywordTags warning values={missingKeywords.slice(0, 20)} /> : <p className="empty-results">No unmatched terms found.</p>}</> : <p className="empty-results">Add a job description and click “Match my resume” to see the comparison.</p>}</Card>
     </div>
   </>;
 }
@@ -622,7 +595,7 @@ function Suggestions({ navigate }) {
     <PageHeading eyebrow="CAREER COACH" title="Resume suggestions" subtitle="General writing guidance to help you improve your resume." />
     <Card className="analysis-explanation"><b>About these suggestions</b><p>These are general examples, not AI-generated recommendations. Review them and edit your resume yourself before using them.</p></Card>
     <div className="filter-tabs">{['All suggestions','High impact','Medium','Low'].map((tab)=><button key={tab} className={filter===tab?'selected':''} onClick={()=>setFilter(tab)}>{tab}{tab==='All suggestions'&&<span>4</span>}</button>)}</div>
-    <div className="suggestion-stack">{visible.map(([icon,title,desc,level,color])=><Card className="suggestion-card" key={title}><span className={`suggestion-icon ${color}`}>{icon}</span><div className="suggestion-content"><div className="suggestion-heading"><h2>{title}</h2><span className={`impact-badge ${color}`}>{level}</span></div><p>{desc}</p><div className="suggestion-meta"><span>General guidance</span><span>Review before changing your resume</span></div></div><Button variant="secondary" onClick={()=>navigate('/improve')}>Open improvement editor</Button></Card>)}</div>
+    <div className="suggestion-stack">{visible.map(([icon,title,desc,level,color])=><Card className="suggestion-card" key={title}><span className={`suggestion-icon ${color}`}>{icon}</span><div className="suggestion-content"><div className="suggestion-heading"><h2>{title}</h2><span className={`impact-badge ${color}`}>{level}</span></div><p>{desc}</p><div className="suggestion-meta"><span>General guidance</span><span>Review before changing your resume</span></div></div><Button variant="secondary" onClick={()=>navigate('/builder')}>Open resume builder</Button></Card>)}</div>
   </>;
 }
 
@@ -777,73 +750,6 @@ function AnalyticsChart({ resumes = [] }) {
   </div>;
 }
 
-function SkillGap({ navigate, notify }) {
-  const [role, setRole] = useState('Frontend Developer');
-  const skills = [['React', 92, 'Strong'], ['JavaScript', 86, 'Strong'], ['TypeScript', 74, 'Good'], ['Testing', 48, 'To improve'], ['Accessibility', 32, 'Missing'], ['Performance optimization', 25, 'Missing']];
-  return <>
-    <PageHeading eyebrow="CAREER DEVELOPMENT" title="Skill gap analyzer" subtitle="See how your skills compare with the roles you want and get a clear plan to close the gaps." />
-    <Card className="skill-role-card"><label className="field-label">Target role<select value={role} onChange={(event) => setRole(event.target.value)}><option>Frontend Developer</option><option>Senior Software Engineer</option><option>Product Designer</option><option>Data Analyst</option></select></label><span className="skill-role-note">Based on 1,240 current job descriptions</span></Card>
-    <div className="skill-summary-grid">
-      <Card className="skill-score-card"><div className="section-title"><div><h2>Your role readiness</h2><p>How closely your profile matches a {role} role.</p></div></div><div className="skill-score-content"><ProgressRing score={72} label="Skills match" /><div><b>You’re on the right track</b><p>You already have 9 of the 12 most requested skills for this role.</p><Button onClick={() => navigate('/jobs')}>See matching jobs →</Button></div></div></Card>
-      <Card><div className="section-title"><div><h2>Skill coverage</h2><p>Skills found in your resume.</p></div></div><div className="skill-bars">{skills.map(([name, score, state]) => <div className="skill-bar-row" key={name}><div><b>{name}</b><span className={`skill-state ${state === 'Missing' || state === 'To improve' ? 'skill-state-gap' : ''}`}>{state}</span></div><div className="skill-track"><i style={{ width: `${score}%` }} /></div></div>)}</div></Card>
-    </div>
-    <Card className="skill-roadmap"><div className="section-title"><div><h2>Your learning roadmap</h2><p>Focus on these high-impact skills to strengthen your profile.</p></div></div><div className="roadmap-list"><div><span className="roadmap-number">01</span><span><b>Web accessibility</b><small>Learn WCAG fundamentals and accessible component patterns.</small></span><span className="roadmap-time">2 weeks</span><button className="text-link" onClick={() => notify('Web accessibility learning resources opened.')}>Explore resources →</button></div><div><span className="roadmap-number">02</span><span><b>Frontend testing</b><small>Build confidence with unit and end-to-end testing.</small></span><span className="roadmap-time">3 weeks</span><button className="text-link" onClick={() => notify('Frontend testing learning resources opened.')}>Explore resources →</button></div></div></Card>
-  </>;
-}
-
-function JobRecommendations({ notify, onTrackApplication }) {
-  const [query, setQuery] = useState('');
-  const [workStyle, setWorkStyle] = useState('Any work style');
-  const [sortBy, setSortBy] = useState('Best match');
-  const [saved, setSaved] = useSavedState('cv-insights-saved-jobs', []);
-  const jobs = [
-    ['Senior Frontend Engineer', 'Linear', 'Remote · Full-time', '$145k–$180k', '94%', ['React', 'TypeScript', 'Design systems']],
-    ['Product Engineer', 'Notion', 'New York, NY · Hybrid', '$135k–$165k', '88%', ['React', 'Node.js', 'Product thinking']],
-    ['UI Engineer', 'Figma', 'San Francisco, CA · Hybrid', '$150k–$190k', '82%', ['JavaScript', 'CSS', 'Accessibility']],
-    ['Frontend Developer', 'Vercel', 'Remote · Full-time', '$125k–$155k', '78%', ['Next.js', 'React', 'Performance']],
-  ];
-  const visible = jobs
-    .filter(([title, company, details]) => `${title} ${company}`.toLowerCase().includes(query.toLowerCase())
-      && (workStyle === 'Any work style' || details.toLowerCase().includes(workStyle.toLowerCase())))
-    .sort((left, right) => sortBy === 'Salary: high to low'
-      ? Number(right[3].match(/\d+/)?.[0] || 0) - Number(left[3].match(/\d+/)?.[0] || 0)
-      : sortBy === 'Newest' ? right[0].localeCompare(left[0]) : Number.parseInt(right[4], 10) - Number.parseInt(left[4], 10));
-  const toggleSaved = (title) => setSaved((current) => current.includes(title) ? current.filter((item) => item !== title) : [...current, title]);
-  return <div className="job-recommendations-page">
-    <PageHeading eyebrow="YOUR NEXT OPPORTUNITY" title="Job recommendations" subtitle="Explore sample roles, save interesting ones, and track your applications." />
-    <div className="job-match-banner"><span className="insight-icon">✦</span><div><b>Example job listings</b><span>These sample roles are for exploring the interface; they are not live vacancies.</span></div><span className="job-match-total">{visible.length} shown</span></div>
-    <div className="job-filter-row"><label className="template-search">⌕ <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search roles or companies..." /></label><select aria-label="Filter by work style" value={workStyle} onChange={(event) => setWorkStyle(event.target.value)}><option>Any work style</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select><select aria-label="Sort job recommendations" value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option>Best match</option><option>Newest</option><option>Salary: high to low</option></select></div>
-    <div className="job-recommendation-list">{visible.map(([title, company, details, salary, match, tags]) => <Card className="job-recommendation-card" key={title}><div className="company-mark">{company.slice(0, 1)}</div><div className="job-recommendation-main"><div className="job-title-row"><div><h2>{title}</h2><b>{company}</b></div><span className="job-match-score">{match} sample match</span></div><span className="job-details">{details} <i>·</i> {salary}</span><KeywordTags values={tags} /><div className="job-card-actions"><a className="button" href={`https://www.google.com/search?q=${encodeURIComponent(`${title} ${company} jobs`)}`} target="_blank" rel="noreferrer">Search job →</a><Button variant="secondary" onClick={() => toggleSaved(title)}>{saved.includes(title) ? '✓ Saved' : '☆ Save job'}</Button><button className="text-link" onClick={() => onTrackApplication({ role: title, company, color: 'blue' })}>＋ Track application</button></div></div></Card>)}</div>
-    {!visible.length && <Card className="empty-results">No roles match that search. Try a different title or company.</Card>}
-  </div>;
-}
-
-function ApplicationTracker({ notify, applications, setApplications }) {
-  const [filter, setFilter] = useState('All applications');
-  const [adding, setAdding] = useState(false);
-  const [company, setCompany] = useState('');
-  const [role, setRole] = useState('');
-  const visible = filter === 'All applications' ? applications : applications.filter((item) => item.status === filter);
-  const updateStatus = (id, status) => setApplications((current) => current.map((item) => item.id === id ? { ...item, status } : item));
-  const addApplication = () => {
-    if (!company.trim() || !role.trim()) {
-      notify('Enter the company and role before saving this application.');
-      return;
-    }
-    setApplications((current) => [{ id: crypto.randomUUID(), company: company.trim(), role: role.trim(), date: new Date().toLocaleDateString(), status: 'Saved', color: 'blue' }, ...current]);
-    setCompany('');
-    setRole('');
-    setAdding(false);
-    notify('Application saved in this browser.');
-  };
-  return <>
-    <PageHeading eyebrow="YOUR JOB SEARCH" title="Application tracker" subtitle="Track application details and update each status. Your list is saved in this browser." action={<Button onClick={() => setAdding((current) => !current)}>{adding ? 'Cancel' : '＋ Add application'}</Button>} />
-    {adding && <Card className="application-add-form"><label className="field-label">Company<input value={company} onChange={(event) => setCompany(event.target.value)} autoFocus /></label><label className="field-label">Role<input value={role} onChange={(event) => setRole(event.target.value)} /></label><Button onClick={addApplication}>Save application</Button></Card>}
-    <div className="stats-grid application-stats"><StatCard icon="▤" label="Total applications" value={applications.length} change="In this browser" color="purple" /><StatCard icon="◷" label="In progress" value={applications.filter((item) => !['Offer', 'Rejected'].includes(item.status)).length} change="Not yet closed" color="blue" /><StatCard icon="◉" label="Interviews" value={applications.filter((item) => item.status === 'Interview').length} change="Tracked interviews" color="orange" /><StatCard icon="✓" label="Offers received" value={applications.filter((item) => item.status === 'Offer').length} change="Tracked offers" color="green" /></div>
-    <Card className="application-table-card"><div className="section-title"><div><h2>Your applications</h2><p>Update a status whenever your application moves forward.</p></div><select aria-label="Filter applications" value={filter} onChange={(event) => setFilter(event.target.value)}><option>All applications</option>{['Saved', 'Applied', 'In review', 'Interview', 'Offer', 'Rejected'].map((status) => <option key={status}>{status}</option>)}</select></div>{visible.length ? <div className="table-scroll"><table className="history-table applications-table"><thead><tr><th>COMPANY &amp; ROLE</th><th>DATE ADDED</th><th>STATUS</th><th>FOLLOW-UP</th><th /></tr></thead><tbody>{visible.map((item) => <tr key={item.id}><td><span className={`company-mini ${item.color}`}>{item.company.slice(0, 1)}</span><span className="application-role"><b>{item.company}</b><small>{item.role}</small></span></td><td>{item.date}</td><td><select aria-label={`Update ${item.company} application status`} value={item.status} onChange={(event) => updateStatus(item.id, event.target.value)}>{['Saved', 'Applied', 'In review', 'Interview', 'Offer', 'Rejected'].map((status) => <option key={status}>{status}</option>)}</select></td><td>{item.status === 'Interview' ? 'Prepare for interview' : item.status === 'Applied' ? 'Follow up on this application' : '—'}</td><td><button className="table-action" aria-label={`Remove ${item.company} application`} onClick={() => setApplications((current) => current.filter((application) => application.id !== item.id))}>×</button></td></tr>)}</tbody></table></div> : <p className="empty-results">{filter === 'All applications' ? 'No applications yet. Add one here or track a role from Job Recommendations.' : `No applications with status “${filter}”.`}</p>}</Card>
-  </>;
-}
-
 function CareerAssistant({ navigate, notify, user }) {
   const [messages, setMessages] = useState([{ from: 'assistant', text: 'Hi! I’m your AI career assistant. I can help improve your resume, find your next role, prepare for interviews, and plan your career. What would you like help with?' }]);
   const [draft, setDraft] = useState('');
@@ -855,7 +761,7 @@ function CareerAssistant({ navigate, notify, user }) {
   };
   return <>
     <PageHeading eyebrow="YOUR PERSONAL CAREER COACH" title="AI career assistant" subtitle="Ask anything about your job search, resume, interviews, or next career move." />
-    <div className="assistant-layout"><Card className="assistant-chat"><div className="assistant-chat-header"><span className="assistant-avatar">✦</span><span><b>Your career copilot</b><small><i /> Ready to help</small></span><button className="text-link" onClick={() => setMessages([{ from: 'assistant', text: 'Fresh start! What would you like help with today?' }])}>New conversation</button></div><div className="assistant-messages" aria-live="polite">{messages.map((message, index) => <div className={`chat-message ${message.from === 'user' ? 'chat-user' : 'chat-assistant'}`} key={`${message.from}-${index}`}><span className="chat-avatar">{message.from === 'user' ? userInitials(user?.name) : '✦'}</span><p>{message.text}</p></div>)}</div><div className="assistant-prompts"><span>Try asking</span>{['How can I improve my resume?', 'Find jobs that match my skills', 'Help me prepare for an interview'].map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)}>{prompt} →</button>)}</div><form className="assistant-input" onSubmit={(event) => { event.preventDefault(); sendMessage(); }}><input aria-label="Message your career assistant" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask me anything about your career..." /><button type="submit" aria-label="Send message" disabled={!draft.trim()}>↑</button></form><small className="assistant-disclaimer">AI can make mistakes. Review suggestions before using them.</small></Card><div className="assistant-sidebar"><Card><div className="section-title"><div><h2>What I can help with</h2><p>Your personal career toolkit.</p></div></div>{[['▤','Resume review','Get targeted feedback and ATS tips','/analysis'],['⌕','Find opportunities','Explore jobs that fit your skills','/jobs'],['◉','Interview practice','Build confidence with mock questions','/mock-interview'],['◈','Skill development','Find and close your skill gaps','/skills']].map(([icon,title,detail,path]) => <button className="assistant-tool" key={title} onClick={() => navigate(path)}><span>{icon}</span><span><b>{title}</b><small>{detail}</small></span><i>›</i></button>)}</Card><Card className="assistant-insight"><span>✦</span><b>Your profile insight</b><p>Your experience with React and TypeScript is in high demand. Add quantified project outcomes to stand out.</p><button className="text-link" onClick={() => navigate('/suggestions')}>See suggestions →</button></Card></div></div>
+    <div className="assistant-layout"><Card className="assistant-chat"><div className="assistant-chat-header"><span className="assistant-avatar">✦</span><span><b>Your career copilot</b><small><i /> Ready to help</small></span><button className="text-link" onClick={() => setMessages([{ from: 'assistant', text: 'Fresh start! What would you like help with today?' }])}>New conversation</button></div><div className="assistant-messages" aria-live="polite">{messages.map((message, index) => <div className={`chat-message ${message.from === 'user' ? 'chat-user' : 'chat-assistant'}`} key={`${message.from}-${index}`}><span className="chat-avatar">{message.from === 'user' ? userInitials(user?.name) : '✦'}</span><p>{message.text}</p></div>)}</div><div className="assistant-prompts"><span>Try asking</span>{['How can I improve my resume?', 'Compare my resume with a job description', 'Help me prepare for an interview'].map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)}>{prompt} →</button>)}</div><form className="assistant-input" onSubmit={(event) => { event.preventDefault(); sendMessage(); }}><input aria-label="Message your career assistant" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask me anything about your career..." /><button type="submit" aria-label="Send message" disabled={!draft.trim()}>↑</button></form><small className="assistant-disclaimer">AI can make mistakes. Review suggestions before using them.</small></Card><div className="assistant-sidebar"><Card><div className="section-title"><div><h2>What I can help with</h2><p>Your personal career toolkit.</p></div></div>{[['▤','Resume review','Get targeted feedback and ATS tips','/analysis'],['⌕','Compare a role','Match your resume to a job description','/job-match'],['◉','Interview practice','Build confidence with mock questions','/mock-interview'],['▣','Resume design','Explore professional templates','/templates']].map(([icon,title,detail,path]) => <button className="assistant-tool" key={title} onClick={() => navigate(path)}><span>{icon}</span><span><b>{title}</b><small>{detail}</small></span><i>›</i></button>)}</Card><Card className="assistant-insight"><span>✦</span><b>Your profile insight</b><p>Your experience with React and TypeScript is in high demand. Add quantified project outcomes to stand out.</p><button className="text-link" onClick={() => navigate('/suggestions')}>See suggestions →</button></Card></div></div>
   </>;
 }
 
@@ -921,7 +827,7 @@ function ProfileSetup({ navigate, notify }) {
     notify('Career preferences saved in this browser.');
     navigate('/dashboard');
   };
-  return <><PageHeading eyebrow="GETTING STARTED · 2 OF 3" title="Let’s personalize your experience" subtitle="Tell us a little about your goals so we can make your recommendations more relevant." /><Card className="setup-card"><div className="builder-fields"><label className="field-label">What role are you looking for?<input placeholder="e.g. Product Designer" value={preferences.role} onChange={(event) => update('role', event.target.value)} /></label><label className="field-label">Experience level<select value={preferences.experience} onChange={(event) => update('experience', event.target.value)}><option value="">Select your experience</option><option>Entry level</option><option>Mid level</option><option>Senior</option></select></label><label className="field-label field-full">Which skills do you want to highlight?<input placeholder="Add skills separated by commas" value={preferences.skills} onChange={(event) => update('skills', event.target.value)} /></label></div><div className="builder-footer"><Button variant="secondary" onClick={()=>navigate('/dashboard')}>Skip for now</Button><Button onClick={continueSetup}>Continue →</Button></div></Card></>;
+  return <><PageHeading eyebrow="GETTING STARTED · 2 OF 3" title="Let’s personalize your experience" subtitle="Tell us a little about your goals so we can tailor your career workspace." /><Card className="setup-card"><div className="builder-fields"><label className="field-label">What role are you looking for?<input placeholder="e.g. Product Designer" value={preferences.role} onChange={(event) => update('role', event.target.value)} /></label><label className="field-label">Experience level<select value={preferences.experience} onChange={(event) => update('experience', event.target.value)}><option value="">Select your experience</option><option>Entry level</option><option>Mid level</option><option>Senior</option></select></label><label className="field-label field-full">Which skills do you want to highlight?<input placeholder="Add skills separated by commas" value={preferences.skills} onChange={(event) => update('skills', event.target.value)} /></label></div><div className="builder-footer"><Button variant="secondary" onClick={()=>navigate('/dashboard')}>Skip for now</Button><Button onClick={continueSetup}>Continue →</Button></div></Card></>;
 }
 
 function SplashPage({ navigate }) {
@@ -951,10 +857,10 @@ function SplashPage({ navigate }) {
 function LandingPage({ navigate }) {
   const features = [
     { title: 'Accurate Match Score', desc: 'Know exactly how well your resume matches the job.', icon: '◎' },
-    { title: 'Detailed Skill Analysis', desc: 'Find your strengths and skill gaps in seconds.', icon: '✦' },
-    { title: 'Actionable Suggestions', desc: 'Get personalized tips to improve your resume.', icon: '⚡' },
-    { title: 'ATS Friendly', desc: 'Build a resume that passes recruiter screening systems.', icon: '📄' },
-    { title: 'Track Your Progress', desc: 'Save reports and monitor your score growth over time.', icon: '⏱' },
+    { title: 'Actionable Suggestions', desc: 'Get personalized tips to improve your resume.', icon: '✦' },
+    { title: 'Polished Templates', desc: 'Present your experience with a professional design.', icon: '⚡' },
+    { title: 'ATS Friendly', desc: 'Build a resume that works with recruiter screening systems.', icon: '📄' },
+    { title: 'Interview Practice', desc: 'Prepare clear, confident answers for your next interview.', icon: '◉' },
   ];
 
   return (
