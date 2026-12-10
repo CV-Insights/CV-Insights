@@ -16,9 +16,25 @@ const keywordDetailSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const scoreFactorSchema = new mongoose.Schema(
+  {
+    key: {
+      type: String,
+      enum: ["jobMatch", "experience", "education", "structure"],
+      required: true,
+    },
+    label: { type: String, required: true },
+    score: { type: Number, min: 0, max: 100, required: true },
+    weight: { type: Number, min: 0, max: 100, required: true },
+    evidence: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const analysisSchema = new mongoose.Schema(
   {
     score: { type: Number, min: 0, max: 100, required: true },
+    scoreBreakdown: [scoreFactorSchema],
     resumeKeywords: [{ type: String }],
     jobKeywords: [{ type: String }],
     matchedKeywords: [{ type: String }],

@@ -62,7 +62,6 @@ const SKILL_TERMS = [
   "project management",
   "python",
   "pytorch",
-  "r",
   "react",
   "redis",
   "rest",
@@ -185,6 +184,12 @@ const MAX_IMPORTANT_KEYWORDS = 10;
 const CRITICAL_KEYWORD_WEIGHT = 4;
 const SKILL_KEYWORD_WEIGHT = 2;
 const STANDARD_KEYWORD_WEIGHT = 1;
+const SCORE_WEIGHTS = {
+  jobMatch: 60,
+  experience: 20,
+  education: 10,
+  structure: 10,
+};
 const NORMALIZED_SKILL_TERMS = new Set(SKILL_TERMS.map((term) => term.trim()));
 // Aliases are normalized so equivalent skills compare as the same keyword.
 const SKILL_ALIAS_GROUPS = [
@@ -428,6 +433,159 @@ function calculateWeightedScore(keywordDetails) {
   return Math.round((matchedWeight / totalWeight) * 100);
 }
 
+function findRequiredYears(text) {
+  const patterns = [
+    /\b(?:at least|minimum(?: of)?|min\.?)\s*(\d{1,2})\+?\s*(?:years?|yrs?)(?:\s+of)?\s+(?:relevant\s+)?experience\b/i,
+    /\b(\d{1,2})\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:relevant\s+)?experience\b/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) {
+      return Number(match[1]);
+    }
+  }
+
+  return null;
+}
+
+const DEGREE_LEVELS = [
+  { level: 4, pattern: /\b(?:ph\.?d\.?|doctorate|doctoral)\b/i },
+  { level: 3, pattern: /\b(?:master'?s?|mba|m\.?s\.?)\b/i },
+  { level: 2, pattern: /\b(?:bachelor'?s?|b\.?s\.?|b\.?a\.?)\b/i },
+  { level: 1, pattern: /\b(?:associate'?s?|high school diploma|degree)\b/i },
+];
+
+function findHighestDegreeLevel(text) {
+  for (const { level, pattern } of DEGREE_LEVELS) {
+    if (pattern.test(text)) {
+      return level;
+    }
+  }
+
+  return 0;
+}
+
+function findEducationRequirement(text) {
+  const degreeIsOptional =
+    /\b(?:no|without)\s+(?:a\s+)?(?:(?:associate'?s?|bachelor'?s?|master'?s?|college)\s+)?degree\b/i.test(
+      text
+    ) ||
+    /\b(?:degree|associate'?s?|bachelor'?s?|master'?s?)\s+(?:is\s+)?not\s+(?:required|necessary)\b/i.test(
+      text
+    );
+
+  return degreeIsOptional ? 0 : findHighestDegreeLevel(text);
+}
+
+function calculateStructureScore(text) {
+  const signals = [
+    /\b(?:professional\s+)?(?:summary|objective|profile)\b/i.test(text),
+    /\b(?:work\s+)?(?:experience|employment\s+history)\b/i.test(text),
+    /\b(?:education|academic\s+background)\b/i.test(text),
+    /\b(?:technical\s+)?skills\b/i.test(text),
+    /(?:^|\s)[•●▪*-]\s*\S/.test(text),
+    /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i.test(text),
+    /\b(?:19|20)\d{2}\s*(?:-|–|to|through)\s*(?:(?:19|20)\d{2}|present|current)\b/i.test(text),
+    /\b\d+(?:\.\d+)?\s*(?:%|percent|users|customers|employees|hours|days|weeks|months|years)\b/i.test(text),
+  ];
+
+  return Math.round(
+    (signals.filter(Boolean).length / signals.length) * 100
+  );
+}
+
+function calculateScoreBreakdown(resumeText, jobText, keywordScore) {
+  const factors = [
+    {
+      key: "jobMatch",
+      label: "Job requirements & skills",
+      score: keywordScore,
+      weight: SCORE_WEIGHTS.jobMatch,
+      evidence: "Weighted coverage of required terms, recognized skills, and repeated job terms.",
+    },
+  ];
+
+  const requiredYears = findRequiredYears(jobText);
+  if (requiredYears !== null) {
+    const resumeYears = findRequiredYears(resumeText);
+    factors.push({
+      key: "experience",
+      label: "Required years of experience",
+      score:
+        resumeYears === null
+          ? 0
+          : requiredYears === 0
+            ? 100
+            : Math.min(100, Math.round((resumeYears / requiredYears) * 100)),
+      weight: SCORE_WEIGHTS.experience,
+      evidence:
+        resumeYears === null
+          ? `The job asks for ${requiredYears}+ years; no explicit years-of-experience total was found in the resume text.`
+          : `${resumeYears} years stated in the resume; ${requiredYears} years requested.`,
+    });
+  }
+
+  const requestedDegree = findEducationRequirement(jobText);
+  if (requestedDegree > 0) {
+    const resumeDegree = findHighestDegreeLevel(resumeText);
+    factors.push({
+      key: "education",
+      label: "Education requirement",
+      score: resumeDegree >= requestedDegree ? 100 : 0,
+      weight: SCORE_WEIGHTS.education,
+      evidence: resumeDegree >= requestedDegree
+        ? "The resume text includes the requested degree level or higher."
+        : "The requested degree level was not found in the resume text.",
+    });
+  }
+
+  const structureScore = calculateStructureScore(resumeText);
+  factors.push({
+    key: "structure",
+    label: "Resume structure & evidence",
+    score: structureScore,
+    weight: SCORE_WEIGHTS.structure,
+    evidence: "Checks for common section headings, bullets, contact details, dates, and measurable outcomes in extracted text.",
+  });
+
+  const totalWeight = factors.reduce((total, factor) => total + factor.weight, 0);
+  const normalizedFactors = factors.map((factor, index) => {
+    const exactWeight = (factor.weight / totalWeight) * 100;
+    return {
+      ...factor,
+      index,
+      weight: Math.floor(exactWeight),
+      remainder: exactWeight % 1,
+    };
+  });
+  let remainingWeight =
+    100 - normalizedFactors.reduce((total, factor) => total + factor.weight, 0);
+
+  for (const factor of [...normalizedFactors].sort(
+    (first, second) =>
+      second.remainder - first.remainder || first.index - second.index
+  )) {
+    if (remainingWeight === 0) {
+      break;
+    }
+    factor.weight += 1;
+    remainingWeight -= 1;
+  }
+
+  const score = Math.round(
+    normalizedFactors.reduce(
+      (total, factor) => total + factor.score * factor.weight,
+      0
+    ) / 100
+  );
+
+  return {
+    score,
+    breakdown: normalizedFactors.map(({ index, remainder, ...factor }) => factor),
+  };
+}
+
 function createKeywordDetails(jobKeywords, resumeKeywordSet, resumeText, jobText) {
   const contextLines = splitIntoContextLines(jobText);
 
@@ -502,12 +660,18 @@ function analyzeResume(resumeText, jobDescription) {
     normalizedResume,
     normalizedJobDescription
   );
-  const score = calculateWeightedScore(keywordDetails);
+  const keywordScore = calculateWeightedScore(keywordDetails);
+  const { score, breakdown: scoreBreakdown } = calculateScoreBreakdown(
+    normalizedResume,
+    normalizedJobDescription,
+    keywordScore
+  );
   const prioritizedDetails = sortKeywordsByImportance(keywordDetails);
   const importantKeywords = getImportantKeywords(prioritizedDetails);
 
   return {
     score,
+    scoreBreakdown,
     resumeKeywords,
     jobKeywords,
     matchedKeywords,
