@@ -29,6 +29,34 @@ body, .main-area, .page-content { color: var(--text-primary); }
 .nav-caption { color: var(--text-muted); font-size: 12px; }
 .nav-link { color: var(--text-secondary); font-size: 15px !important; font-weight: 500; min-height: 42px; }
 .nav-icon { color: var(--text-muted); }.nav-link:hover { color: var(--text-primary); }
+.nav-link.active {
+  color: #ffffff !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  background: linear-gradient(90deg, rgba(124, 92, 255, .52), rgba(34, 211, 238, .16)) !important;
+  border-color: #7c5cff !important;
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, .28), 0 8px 22px rgba(91, 70, 210, .36) !important;
+}
+.nav-link.active .nav-icon { color: #67e8f9 !important; }
+.nav-link.active .nav-new { color: #ffffff !important; background: #0e7490 !important; border-color: #67e8f9 !important; }
+
+/* AI Suggestions filters: the legacy light palette made the tab labels fade
+   into the dark workspace. */
+.filter-tabs:not(.compact) { border-bottom-color: #64748b; gap: 9px; }
+.filter-tabs:not(.compact) button {
+  color: #cbd5e1;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 9px 13px;
+}
+.filter-tabs:not(.compact) button:hover { color: #ffffff; background: #1e293b; }
+.filter-tabs:not(.compact) button.selected {
+  color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5, #0e7490);
+  border-color: #67e8f9;
+  box-shadow: 0 4px 14px rgba(34, 211, 238, .22);
+}
+.filter-tabs:not(.compact) button span { color: #fef3c7; font-weight: 800; }
 .brand-copy b, .sidebar-user b, .upgrade-card > b { font-size: 14px; }
 .brand-copy small, .sidebar-user small, .upgrade-card > span:not(.upgrade-spark) { color: var(--text-secondary); font-size: 13px; }
 .upgrade-button, .button, .text-link { font-size: 14px !important; font-weight: 600; }
@@ -120,6 +148,27 @@ input:focus, textarea:focus, select:focus, button:focus-visible, a:focus-visible
 .ats-check-row b, .ats-recommendation b, .match-score-wrap b { color: var(--text-primary); font-size: 16px; }.ats-check-row small, .ats-recommendation p, .match-score-wrap p { color: var(--text-secondary); font-size: 14px; }
 .keyword-tag, .match-live, .impact-badge, .status-chip { font-size: 13px !important; font-weight: 700; }
 
+/* ATS compatibility: keep the dark dashboard readable and give the light
+   recommendation panel its own dark text treatment. */
+.ats-score-overview h2 { color: var(--text-primary); }
+.ats-score-overview p { color: var(--text-secondary); }
+.ats-overview-metrics { border-top-color: var(--border-readable); }
+.ats-overview-metrics > span { color: var(--text-secondary); }
+.ats-overview-metrics b,
+.ats-keyword-meter b,
+.ats-detail-grid .mini-heading { color: var(--text-primary); }
+.ats-keyword-meter > div:first-child { color: var(--text-secondary); }
+.ats-check-row { border-top-color: var(--border-readable); }
+.ats-check-status { color: var(--status-success); font-size: 13px; }
+.ats-check-status.needs-review { color: var(--status-warning); }
+.ats-recommendation {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #111827;
+}
+.ats-recommendation > b { color: #111827; }
+.ats-recommendation p { color: #1f2937; }
+
 /* Builder, templates, and improvement editor */
 .builder-tabs button, .profile-tabs button, .filter-tabs.compact button { color: var(--text-secondary); font-size: 14px; padding: 10px 14px; }
 .builder-tabs button.active, .profile-tabs button.active, .filter-tabs.compact button.selected { color: var(--text-primary); }
@@ -131,12 +180,66 @@ input:focus, textarea:focus, select:focus, button:focus-visible, a:focus-visible
 /* Interview, suggestions, history, assistant, profile */
 .question-top, .question-number, .practice-tag, .question-tags span { font-size: 13px; }.question-card h2 { color: var(--text-primary); font-size: 24px; line-height: 1.4; }
 .ai-feedback b, .interview-hint b, .progress-metrics span, .progress-metrics b { font-size: 14px; }.ai-feedback p, .interview-hint p { color: var(--text-secondary); font-size: 14px; }
+.interview-progress .progress-ring::before { background: #111827; }
+.interview-progress .progress-ring strong { color: #f8fafc; }
+.interview-progress .progress-ring span { color: #67e8f9; font-weight: 700; }
+.interview-progress .progress-metrics { border-color: #475569; }
+.interview-progress .progress-metrics span { color: #e2e8f0; }
+.interview-progress .progress-metrics b { color: #f8fafc; font-weight: 700; }
+.interview-progress .interview-hint {
+  border: 1px solid #155e75;
+  background: #0c2635;
+}
+.interview-progress .interview-hint b { color: #67e8f9; }
+.interview-progress .interview-hint p { color: #f1f5f9; }
 .suggestion-heading h2, .job-title-row h2 { color: var(--text-primary); font-size: 19px; }.suggestion-content p, .suggestion-meta, .job-details { color: var(--text-secondary); font-size: 14px; }
 .history-table th { color: var(--text-secondary) !important; font-size: 13px !important; }.history-table td { color: var(--text-secondary) !important; font-size: 14px !important; }.history-table td:first-child b { color: var(--text-primary) !important; }
 .history-score-list > div > span, .history-score-list > div > b, .table-footer { font-size: 14px; color: var(--text-secondary); }
 .assistant-chat-header b, .assistant-tool b, .profile-avatar-row b, .setting-row b, .security-row b { color: var(--text-primary); font-size: 16px; }
 .assistant-chat-header small, .assistant-tool small, .assistant-disclaimer, .profile-avatar-row span, .setting-row span, .security-row span { color: var(--text-secondary); font-size: 14px; }
 .chat-message p { font-size: 15px; line-height: 1.55; }
+
+/* AI Career Assistant: messages, prompt chips, and the insight card use light
+   surfaces, so their copy must stay dark instead of inheriting a pale theme. */
+.assistant-chat-header { border-bottom-color: var(--border-readable); }
+.assistant-prompts { border-top-color: var(--border-readable); }
+.assistant-prompts > span { color: var(--text-secondary); font-size: 14px; font-weight: 600; }
+.chat-message p,
+.chat-user p { color: #111827; font-weight: 500; }
+.assistant-prompts button {
+  color: #111827;
+  border-color: #94a3b8;
+  background: #f8fafc;
+  font-size: 14px;
+  font-weight: 600;
+}
+.assistant-prompts button:hover { color: #000000; background: #e0f2fe; border-color: #0891b2; }
+.assistant-insight { background: #f8fafc; border-color: #cbd5e1; }
+.assistant-insight > b,
+.assistant-insight p { color: #111827; }
+.assistant-insight p { font-size: 14px; font-weight: 500; }
+.assistant-insight .text-link { color: #075985; }
+
+/* Keep this destructive action available without letting it dominate Settings. */
+.danger-zone {
+  padding: 12px;
+  border-color: #fecaca;
+  background: #fff7f7;
+}
+.danger-zone > b { color: #111827; font-size: 14px; }
+.danger-zone p { color: #1f2937; font-size: 13px; line-height: 1.5; }
+.danger-zone .button.danger {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 10px;
+  border-color: #fca5a5;
+  background: transparent;
+  color: #991b1b;
+  box-shadow: none;
+  font-size: 12px !important;
+  font-weight: 600;
+}
+.danger-zone .button.danger:hover { background: #fee2e2; }
 
 /* Mock interview: restore contrast lost to the legacy light-page selectors. */
 .mock-video-card, .mock-feedback-column .card { border-color: #334155; }

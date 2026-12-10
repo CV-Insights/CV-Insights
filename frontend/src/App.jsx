@@ -241,12 +241,6 @@ function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="upgrade-card">
-            <span className="upgrade-spark">✦</span>
-            <b>Unlock your potential</b>
-            <span>Get unlimited AI insights and more.</span>
-            <button className="upgrade-button" onClick={() => setNotice('Your Pro plan options are coming soon.')}>Upgrade to Pro <span>↗</span></button>
-          </div>
           <button className="sidebar-user" onClick={() => navigate('/profile')}>
             <span className="avatar avatar-small">{userInitials(currentUser?.name)}</span>
             <span><b>{currentUser?.name || 'Your account'}</b><small>{currentUser ? 'Free plan' : 'Loading account...'}</small></span>
